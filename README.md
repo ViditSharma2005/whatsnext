@@ -2,7 +2,7 @@
 
 **Know what's next. Show up ready.**
 
-A minimal coding contest calendar for LeetCode, CodeChef, Codeforces, and GeeksforGeeks. Built for a quick glance, on any screen.
+A minimal coding contest calendar for LeetCode, CodeChef, Codeforces, and AtCoder. Built for a quick glance, on any screen.
 
 ## Features
 
@@ -39,7 +39,7 @@ Run the app:
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Without configuration, the app uses built-in quotes, disables voting, and marks GFG data unavailable.
+Open [localhost:3000](http://localhost:3000). Without configuration, the app uses built-in quotes, disables voting, and marks AtCoder data unavailable.
 
 ## Configuration
 
@@ -51,7 +51,7 @@ Open [localhost:3000](http://localhost:3000). Without configuration, the app use
 
 ### CLIST
 
-Add your CLIST username and API key to `.env.local` for GFG contests. GFG data is sourced from [CLIST](https://clist.by/); its coverage and availability may vary.
+Add your CLIST username and API key to `.env.local` for AtCoder contests. AtCoder data is sourced from [CLIST](https://clist.by/); its coverage and availability may vary.
 
 ### Daily quotes
 
