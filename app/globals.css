@@ -17,13 +17,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid #78bbf4; outline-offs
 .brand-dot:nth-child(2) { animation-delay: 110ms; }
 .brand-dot:nth-child(3) { animation-delay: 220ms; }
 @keyframes brand-dot-hop { 0%, 100% { transform: translateY(0); } 38% { transform: translateY(-5px); } 68% { transform: translateY(1px); } }
+.contest-link { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+@media (hover: hover) {
+  .contest-link:hover { transform: translateY(-2px); }
+  .contest-link[data-platform='leetcode']:hover { border-color: #ffa116; box-shadow: 0 0 0 1px rgb(255 161 22 / 45%), 0 0 14px rgb(255 161 22 / 20%); }
+  .contest-link[data-platform='codechef']:hover { border-color: #f27b52; box-shadow: 0 0 0 1px rgb(242 123 82 / 45%), 0 0 14px rgb(242 123 82 / 20%); }
+  .contest-link[data-platform='codeforces']:hover { border-color: #5da9ff; box-shadow: 0 0 0 1px rgb(93 169 255 / 45%), 0 0 14px rgb(93 169 255 / 20%); }
+  .contest-link[data-platform='atcoder']:hover { border-color: #f36b6b; box-shadow: 0 0 0 1px rgb(243 107 107 / 45%), 0 0 14px rgb(243 107 107 / 20%); }
+}
 .today-contest-link { background: linear-gradient(110deg, #173044, #24516b, #173044); background-size: 220% 100%; animation: today-contest-glow 6s ease-in-out infinite; }
 @keyframes today-contest-glow { 0%, 100% { background-position: 100% 50%; } 50% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: reduce) { .quote-highlight, .atcoder-rainbow, .brand-dot, .today-contest-link { animation: none; } }
 @keyframes filter-select-pop { 0% { transform: scale(0.94); } 65% { transform: scale(1.05); } 100% { transform: scale(1); } }
 .site-header nav[aria-label='Filter by platform'] button[aria-pressed='true'] { animation: filter-select-pop 240ms ease-out; }
-html[data-theme='light'] main { background: #f5f7f8; color: #172033; }
+html[data-theme='light'] main { background-color: #f5f7f8; color: #172033; }
 html[data-theme='light'] .site-info-button { border-color: #718297; background: #fff; color: #17345c; }
 html[data-theme='light'] .site-info-button:hover { background: #edf4fb; }
 html[data-theme='light'] .site-info-tooltip { border-color: #718297; background: #fff; color: #172033 !important; }
