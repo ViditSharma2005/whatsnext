@@ -142,7 +142,19 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
   return <main className="min-h-screen bg-[rgb(30,30,30)] text-[#e5e5e5]">
     <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-5 sm:px-8 sm:pt-8 lg:px-12">
       <header className="site-header flex flex-wrap items-center justify-start gap-x-4 gap-y-2 border-b border-[#34383d] pb-4 sm:pb-5 md:justify-between md:gap-x-3">
-        <a href="/" aria-label="Whats Next home" className="order-1 shrink-0 md:order-none"><h1 className="text-[20px] font-medium leading-none tracking-[-0.04em] sm:text-[24px]">Whats Next<span className="text-[#67b9ff]" aria-hidden="true"><span className="brand-dot">.</span><span className="brand-dot">.</span><span className="brand-dot">.</span></span></h1></a>
+        <a href="/" aria-label="Whats Next home" className="order-1 shrink-0 md:order-none">
+          <h1>
+            <span className="sr-only">Whats Next</span>
+            <img
+              src="/logo.png"
+              alt=""
+              width={400}
+              height={100}
+              className="h-10 w-auto object-contain sm:h-[50px]"
+              decoding="async"
+            />
+          </h1>
+        </a>
         <div className="order-2 ml-auto flex items-center gap-2 md:ml-0 md:contents">
           <button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} className="theme-toggle flex items-center gap-1.5 px-2.5 py-2 text-[11px] transition-colors hover:border-[#569cd6] sm:text-xs md:order-4">
             {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}

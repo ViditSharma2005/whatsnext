@@ -27,8 +27,8 @@ html[data-theme='light'] main { background: #f5f7f8; color: #172033; }
 html[data-theme='light'] .site-info-button { border-color: #718297; background: #fff; color: #17345c; }
 html[data-theme='light'] .site-info-button:hover { background: #edf4fb; }
 html[data-theme='light'] .site-info-tooltip { border-color: #718297; background: #fff; color: #172033 !important; }
-html[data-theme='light'] .site-header { position: relative; isolation: isolate; margin-top: -1.25rem; padding-top: 1rem; background: #102b52; border-color: transparent; color: #f8fafc; }
-html[data-theme='light'] .site-header::before { position: absolute; z-index: -1; inset: 0 calc((100% - 100vw) / 2); background: #102b52; content: ''; pointer-events: none; }
+html[data-theme='light'] .site-header { position: relative; isolation: isolate; margin-top: -1.25rem; padding-top: 1rem; background: #0a1626; border: 0; color: #f8fafc; }
+html[data-theme='light'] .site-header::before { position: absolute; z-index: -1; inset: 0 calc((100% - 100vw) / 2); background: #0a1626; content: ''; pointer-events: none; }
 @media (min-width: 640px) { html[data-theme='light'] .site-header { margin-top: -2rem; padding-top: 1.25rem; } }
 html[data-theme='light'] .site-header h1 > span { color: #f1b434 !important; }
 html[data-theme='light'] main .site-header > div > div[class*='text-[#']:not([data-platform]):not([class*='bg-[#']) { border-color: transparent; background-color: rgb(255 255 255 / 8%); color: #e5ebf4 !important; }
