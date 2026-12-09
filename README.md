@@ -29,6 +29,7 @@ Create a `.env.local` file in the project root using `.env.example` as a templat
 ```env
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
+ADMIN_TOKEN=
 CLIST_USERNAME=
 CLIST_API_KEY=
 ```
@@ -65,9 +66,17 @@ Add these **GitHub Actions repository secrets**:
 
 In GitHub, open **Actions → Generate daily quotes → Run workflow** to test it. The workflow runs daily at **00:30 UTC / 6:00 AM IST**. If generation fails, existing quotes remain available.
 
+### Quote generation admin
+
+For an existing Supabase database, run [`supabase/quote_generation_control.sql`](supabase/quote_generation_control.sql) once in the SQL Editor. Fresh databases get the same control table from [`supabase/schema.sql`](supabase/schema.sql).
+
+Set a non-empty `ADMIN_TOKEN` as a server-only environment variable in `.env.local` for local testing and in Vercel when deploying. The token can be short for local testing; use a strong random token in production. Do not use a `NEXT_PUBLIC_` variable. Visit `/Admin/quotefunction`, enter that token, and use the page to view the exact quote count or pause/resume generation. The token stays in the page's memory and is not saved in local storage.
+
+The GitHub Actions job checks the Supabase control row before calling Gemini. While paused, the scheduled job exits without generating or inserting quotes. The job still starts on its normal schedule.
+
 ### Deploy
 
-Import the repository into Vercel. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLIST_USERNAME`, and `CLIST_API_KEY` as Vercel environment variables, then deploy. The Gemini key belongs in GitHub Actions, not the website.
+Import the repository into Vercel. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLIST_USERNAME`, `CLIST_API_KEY`, and `ADMIN_TOKEN` as Vercel environment variables, then deploy. The Gemini key belongs in GitHub Actions, not the website.
 
 ## Data & privacy
 

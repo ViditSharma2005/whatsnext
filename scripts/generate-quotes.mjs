@@ -5,6 +5,24 @@ if (!GEMINI_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error('Missing GEMINI_API_KEY, SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
 }
 
+const supabaseHeaders = {
+  apikey: SUPABASE_SERVICE_ROLE_KEY,
+  ...(SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` }),
+};
+const controlResponse = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/quote_generation_control?id=eq.1&select=enabled`, {
+  headers: supabaseHeaders,
+  signal: AbortSignal.timeout(10000),
+});
+if (!controlResponse.ok) throw new Error(`Could not read quote generation setting (HTTP ${controlResponse.status}).`);
+const controlRows = await controlResponse.json();
+if (!Array.isArray(controlRows) || controlRows.length !== 1 || typeof controlRows[0].enabled !== 'boolean') {
+  throw new Error('Quote generation setting is missing or invalid.');
+}
+if (!controlRows[0].enabled) {
+  console.log('Quote generation is paused; skipping this run.');
+  process.exit(0);
+}
+
 // Google lists this model's standard text input/output on its free tier.
 // Check model availability and pricing in Google AI Studio before setting up.
 const MODEL = 'gemini-3.1-flash-lite';
@@ -37,8 +55,7 @@ if (strings.length < 5) throw new Error('Too few valid quotes. The previous quot
 const saved = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/quotes?on_conflict=text`, {
   method: 'POST',
   headers: {
-    apikey: SUPABASE_SERVICE_ROLE_KEY,
-    ...(SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_secret_') ? {} : { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` }),
+    ...supabaseHeaders,
     'Content-Type': 'application/json',
     Prefer: 'resolution=ignore-duplicates,return=minimal',
   },
