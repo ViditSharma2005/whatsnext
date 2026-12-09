@@ -30,13 +30,14 @@ html[data-theme='light'] .site-info-tooltip { border-color: #718297; background:
 html[data-theme='light'] .site-header { position: relative; isolation: isolate; margin-top: -1.25rem; padding-top: 1rem; background: #0a1626; border: 0; color: #f8fafc; }
 html[data-theme='light'] .site-header::before { position: absolute; z-index: -1; inset: 0 calc((100% - 100vw) / 2); background: #0a1626; content: ''; pointer-events: none; }
 @media (min-width: 640px) { html[data-theme='light'] .site-header { margin-top: -2rem; padding-top: 1.25rem; } }
-html[data-theme='light'] .site-header h1 > span { color: #f1b434 !important; }
+html[data-theme='light'] .site-header h1 > span:not(.brand-dots) { color: #f1b434 !important; }
 html[data-theme='light'] main .site-header > div > div[class*='text-[#']:not([data-platform]):not([class*='bg-[#']) { border-color: transparent; background-color: rgb(255 255 255 / 8%); color: #e5ebf4 !important; }
 html[data-theme='light'] main .site-header nav button { border-color: transparent !important; }
 html[data-theme='light'] main .site-header nav button:not([aria-pressed='true'])[class*='text-[#'] { background-color: rgb(255 255 255 / 6%); color: #f8fafc !important; }
 html[data-theme='light'] .site-header nav button .atcoder-rainbow { background-image: linear-gradient(90deg, #ffe082, #ffca66, #ffd36e); animation: none; }
 html[data-theme='light'] .theme-toggle { border-color: transparent; border-radius: 0.375rem; background-color: rgb(255 255 255 / 8%); color: #f8fafc; }
 html[data-theme='light'] main [class*='text-[#']:not([data-platform]):not([class*='bg-[#']) { color: #536174 !important; }
+html[data-theme='light'] main .site-header .brand-dots { color: #38bdf8 !important; }
 html[data-theme='light'] main [data-surface='card'] { background: #fff; border-color: #718297; box-shadow: 0 8px 18px rgb(22 37 57 / 10%); }
 html[data-theme='light'] main [data-surface='day'] { background: #fff; border-color: #718297; }
 html[data-theme='light'] main [data-surface='day'][data-today='true'] { background: #edf4fb; border-color: #365d91; }

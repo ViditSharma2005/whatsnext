@@ -143,7 +143,7 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
     <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-5 sm:px-8 sm:pt-8 lg:px-12">
       <header className="site-header flex flex-wrap items-center justify-start gap-x-4 gap-y-2 border-b border-[#34383d] pb-4 sm:pb-5 md:justify-between md:gap-x-3">
         <a href="/" aria-label="Whats Next home" className="order-1 shrink-0 md:order-none">
-          <h1>
+          <h1 className="flex items-center">
             <span className="sr-only">Whats Next</span>
             <img
               src="/logo.png"
@@ -153,6 +153,11 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
               className="h-10 w-auto object-contain sm:h-[50px]"
               decoding="async"
             />
+            <span className="brand-dots ml-1 inline-flex items-center gap-0.5 text-[24px] leading-none text-[#67b9ff] sm:text-[28px]" aria-hidden="true">
+              <span className="brand-dot ">.</span>
+              <span className="brand-dot">.</span>
+              <span className="brand-dot">.</span>
+            </span>
           </h1>
         </a>
         <div className="order-2 ml-auto flex items-center gap-2 md:ml-0 md:contents">
