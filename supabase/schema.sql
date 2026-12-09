@@ -16,14 +16,21 @@ create table if not exists public.quote_votes (
 );
 create table if not exists public.vote_attempts (voter_hash text primary key, window_start timestamptz not null default now(), attempts integer not null default 1);
 create table if not exists public.contest_snapshots (id text primary key, payload jsonb not null);
+create table if not exists public.quote_generation_control (
+  id smallint primary key default 1 check (id = 1),
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+insert into public.quote_generation_control (id, enabled) values (1, true) on conflict (id) do nothing;
 create index if not exists quotes_created_at_idx on public.quotes (created_at desc);
 alter table public.quotes enable row level security;
 alter table public.quote_votes enable row level security;
 alter table public.vote_attempts enable row level security;
 alter table public.contest_snapshots enable row level security;
+alter table public.quote_generation_control enable row level security;
 -- No anon or authenticated policies: all accesses go through the server with service role.
-revoke all on public.quotes, public.quote_votes, public.vote_attempts, public.contest_snapshots from anon, authenticated;
-grant all on public.quotes, public.quote_votes, public.vote_attempts, public.contest_snapshots to service_role;
+revoke all on public.quotes, public.quote_votes, public.vote_attempts, public.contest_snapshots, public.quote_generation_control from anon, authenticated;
+grant all on public.quotes, public.quote_votes, public.vote_attempts, public.contest_snapshots, public.quote_generation_control to service_role;
 create or replace function public.cast_quote_vote(p_quote_id uuid, p_voter_hash text, p_vote integer)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare prior integer := 0; current_up integer; current_down integer; n integer;
