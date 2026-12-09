@@ -17,32 +17,51 @@ button:focus-visible, a:focus-visible { outline: 2px solid #78bbf4; outline-offs
 .brand-dot:nth-child(2) { animation-delay: 110ms; }
 .brand-dot:nth-child(3) { animation-delay: 220ms; }
 @keyframes brand-dot-hop { 0%, 100% { transform: translateY(0); } 38% { transform: translateY(-5px); } 68% { transform: translateY(1px); } }
+.contest-link { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+@media (hover: hover) {
+  .contest-link:hover { transform: translateY(-2px); }
+  .contest-link[data-platform='leetcode']:hover { border-color: #ffa116; box-shadow: 0 0 0 1px rgb(255 161 22 / 45%), 0 0 14px rgb(255 161 22 / 20%); }
+  .contest-link[data-platform='codechef']:hover { border-color: #f27b52; box-shadow: 0 0 0 1px rgb(242 123 82 / 45%), 0 0 14px rgb(242 123 82 / 20%); }
+  .contest-link[data-platform='codeforces']:hover { border-color: #5da9ff; box-shadow: 0 0 0 1px rgb(93 169 255 / 45%), 0 0 14px rgb(93 169 255 / 20%); }
+  .contest-link[data-platform='atcoder']:hover { border-color: #f36b6b; box-shadow: 0 0 0 1px rgb(243 107 107 / 45%), 0 0 14px rgb(243 107 107 / 20%); }
+}
 .today-contest-link { background: linear-gradient(110deg, #173044, #24516b, #173044); background-size: 220% 100%; animation: today-contest-glow 6s ease-in-out infinite; }
 @keyframes today-contest-glow { 0%, 100% { background-position: 100% 50%; } 50% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: reduce) { .quote-highlight, .atcoder-rainbow, .brand-dot, .today-contest-link { animation: none; } }
 @keyframes filter-select-pop { 0% { transform: scale(0.94); } 65% { transform: scale(1.05); } 100% { transform: scale(1); } }
 .site-header nav[aria-label='Filter by platform'] button[aria-pressed='true'] { animation: filter-select-pop 240ms ease-out; }
-html[data-theme='light'] main { background: #f5f7f8; color: #172033; }
+html[data-theme='light'] main { background-color: #f5f7f8; color: #172033; }
 html[data-theme='light'] .site-info-button { border-color: #718297; background: #fff; color: #17345c; }
 html[data-theme='light'] .site-info-button:hover { background: #edf4fb; }
 html[data-theme='light'] .site-info-tooltip { border-color: #718297; background: #fff; color: #172033 !important; }
-html[data-theme='light'] .site-header { position: relative; isolation: isolate; margin-top: -1.25rem; padding-top: 1rem; background: #102b52; border-color: transparent; color: #f8fafc; }
-html[data-theme='light'] .site-header::before { position: absolute; z-index: -1; inset: 0 calc((100% - 100vw) / 2); background: #102b52; content: ''; pointer-events: none; }
+html[data-theme='light'] .site-header { position: relative; isolation: isolate; margin-top: -1.25rem; padding-top: 1rem; background: #0a1626; border: 0; color: #f8fafc; }
+html[data-theme='light'] .site-header::before { position: absolute; z-index: -1; inset: 0 calc((100% - 100vw) / 2); background: #0a1626; content: ''; pointer-events: none; }
 @media (min-width: 640px) { html[data-theme='light'] .site-header { margin-top: -2rem; padding-top: 1.25rem; } }
-html[data-theme='light'] .site-header h1 > span { color: #f1b434 !important; }
+html[data-theme='light'] .site-header h1 > span:not(.brand-dots) { color: #f1b434 !important; }
 html[data-theme='light'] main .site-header > div > div[class*='text-[#']:not([data-platform]):not([class*='bg-[#']) { border-color: transparent; background-color: rgb(255 255 255 / 8%); color: #e5ebf4 !important; }
 html[data-theme='light'] main .site-header nav button { border-color: transparent !important; }
 html[data-theme='light'] main .site-header nav button:not([aria-pressed='true'])[class*='text-[#'] { background-color: rgb(255 255 255 / 6%); color: #f8fafc !important; }
 html[data-theme='light'] .site-header nav button .atcoder-rainbow { background-image: linear-gradient(90deg, #ffe082, #ffca66, #ffd36e); animation: none; }
 html[data-theme='light'] .theme-toggle { border-color: transparent; border-radius: 0.375rem; background-color: rgb(255 255 255 / 8%); color: #f8fafc; }
-html[data-theme='light'] main [class*='text-[#']:not([data-platform]):not([class*='bg-[#']) { color: #536174 !important; }
+html[data-theme='light'] main [class*='text-[#']:not([data-platform]):not([class*='bg-[#']):not(.today-contest-link) { color: #536174 !important; }
+html[data-theme='light'] main .live-status-badge { background-color: #dbeafe; color: #075985 !important; }
+html[data-theme='light'] main .site-header .brand-dots { color: #38bdf8 !important; }
 html[data-theme='light'] main [data-surface='card'] { background: #fff; border-color: #718297; box-shadow: 0 8px 18px rgb(22 37 57 / 10%); }
 html[data-theme='light'] main [data-surface='day'] { background: #fff; border-color: #718297; }
 html[data-theme='light'] main [data-surface='day'][data-today='true'] { background: #edf4fb; border-color: #365d91; }
 html[data-theme='light'] main [data-surface='card'] [aria-live='off'] { color: #172033; }
-html[data-theme='light'] .today-contest-link { border-color: #d29b19; background: #e8ad2e; color: #172033; }
-html[data-theme='light'] .quote-highlight { background-image: linear-gradient(110deg, #17345c 15%, #356cae 50%, #17345c 85%); }
+html[data-theme='light'] .today-contest-link { border-color: #0b5687; background: #0e639c; color: #fff !important; }
+html[data-theme='light'] .today-contest-link:hover { border-color: #083f65; background: #0b5687; }
+html[data-theme='light'] .quote-highlight { background-image: linear-gradient(110deg, #0b2340 15%, #174f87 50%, #0b2340 85%); }
+html[data-theme='light'] main section[aria-label='Motivation quote'] button[aria-label='Upvote quote'],
+html[data-theme='light'] main section[aria-label='Motivation quote'] button[aria-label='Downvote quote'] { color: #475569 !important; }
+html[data-theme='light'] main section[aria-label='Motivation quote'] button[aria-pressed='true'] { background-color: #dbeafe; color: #075985 !important; }
+html[data-theme='light'] main section[aria-label='Motivation quote'] button:hover:not(:disabled) { background-color: #eaf4ff; color: #075985 !important; }
+html[data-theme='light'] main section[aria-label='Motivation quote'] button:disabled { opacity: 0.78; }
+html[data-theme='light'] main section[aria-label='Motivation quote'] > div > span.h-4.w-px { background-color: #cbd5e1; }
+html[data-theme='light'] main .week-count-summary { color: #475569 !important; }
+html[data-theme='light'] main .week-count-number { color: #075985 !important; }
 html[data-theme='light'] main a[data-platform='codechef'], html[data-theme='light'] main span[data-platform='codechef'] { background: #850d0a; border-color: #720b08; color: #fff; }
 html[data-theme='light'] main a[data-platform='codeforces'], html[data-theme='light'] main span[data-platform='codeforces'] { background: #244f91; border-color: #1d427b; color: #fff; }
 html[data-theme='light'] main a[data-platform='leetcode'], html[data-theme='light'] main span[data-platform='leetcode'] { background: #a56d00; border-color: #895b00; color: #fff; }

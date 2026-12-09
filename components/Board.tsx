@@ -1,8 +1,11 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Clock3, Moon, Radio, Sun } from 'lucide-react';
+import { Lottie } from 'lottie-react';
 import { Contest, ContestResponse, Platform, Quote } from '@/lib/types';
 import { platformList, platforms } from '@/lib/platforms';
+import liveWaveAnimation from './live-wave.json';
+import loadingAnimation from './loading.json';
 
 type QuoteData = { quotes: Quote[]; votingEnabled: boolean };
 const fmt = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, options).format(d);
@@ -29,10 +32,37 @@ function Chip({ contest, now, mobile = false }: { contest: Contest; now: Date; m
   const p = platforms[contest.platform];
   const suffix = contest.platform === 'leetcode' ? (/biweekly/i.test(contest.name) ? ' Biweekly' : /weekly/i.test(contest.name) ? ' Weekly' : '') : '';
   const division = contest.platform === 'codeforces' ? contest.name.match(/Div\.?\s*\d+(?:\s*\+\s*Div\.?\s*\d+)*/i)?.[0] : undefined;
-  return <a data-platform={contest.platform} title={contest.name} aria-label={`${contest.name}, ${time(new Date(contest.startTime))}`} href={contestLink(contest, now)} target="_blank" rel="noopener noreferrer" className={`group flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border px-2.5 py-2 text-xs leading-tight transition-colors hover:brightness-125 ${p.color}`}><span className="min-w-0 font-medium">{p.name}{division ? ` ${division}` : mobile ? suffix : ''}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(contest.startTime))}</span></a>;
+  return <a data-platform={contest.platform} title={contest.name} aria-label={`${contest.name}, ${time(new Date(contest.startTime))}`} href={contestLink(contest, now)} target="_blank" rel="noopener noreferrer" className={`contest-link group flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border px-2.5 py-2 text-xs leading-tight transition-colors hover:brightness-125 ${p.color}`}><span className="min-w-0 font-medium">{p.name}{division ? ` ${division}` : mobile ? suffix : ''}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(contest.startTime))}</span></a>;
 }
 function Skeleton() {
   return <div aria-label="Loading contest calendar" className="mx-auto max-w-[1280px] px-4 py-5 sm:px-8 lg:px-12"><div className="h-14 animate-pulse rounded-lg bg-[#252526]" /><div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3"><div className="h-48 animate-pulse rounded-xl bg-[#252526]" /><div className="h-48 animate-pulse rounded-xl bg-[#252526]" /></div><div className="mt-3 h-24 animate-pulse rounded-xl bg-[#252526]" /><div className="mt-8 h-64 animate-pulse rounded-xl bg-[#252526]" /></div>;
+}
+function useMotionAllowed() {
+  const [motionAllowed, setMotionAllowed] = useState(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotionPreference = () => setMotionAllowed(!preference.matches);
+    updateMotionPreference();
+    preference.addEventListener('change', updateMotionPreference);
+    return () => preference.removeEventListener('change', updateMotionPreference);
+  }, []);
+
+  return motionAllowed;
+}
+function LiveStatusIndicator() {
+  const motionAllowed = useMotionAllowed();
+
+  return motionAllowed
+    ? <Lottie aria-hidden="true" src={liveWaveAnimation} loop autoplay className="h-6 w-6 shrink-0" />
+    : <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#55baff]" />;
+}
+function FooterLoadingAnimation() {
+  const motionAllowed = useMotionAllowed();
+
+  return motionAllowed
+    ? <div className="mt-4 flex justify-center pb-4"><Lottie aria-hidden="true" src={loadingAnimation} loop autoplay className="h-24 w-32 sm:h-[120px] sm:w-[160px]" /></div>
+    : null;
 }
 export default function Board({ initialContests, initialQuotes }: { initialContests: ContestResponse; initialQuotes: QuoteData }) {
   const [now, setNow] = useState<Date | null>(null);
@@ -142,7 +172,24 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
   return <main className="min-h-screen bg-[rgb(30,30,30)] text-[#e5e5e5]">
     <div className="mx-auto max-w-[1280px] px-4 pb-6 pt-5 sm:px-8 sm:pt-8 lg:px-12">
       <header className="site-header flex flex-wrap items-center justify-start gap-x-4 gap-y-2 border-b border-[#34383d] pb-4 sm:pb-5 md:justify-between md:gap-x-3">
-        <a href="/" aria-label="Whats Next home" className="order-1 shrink-0 md:order-none"><h1 className="text-[20px] font-medium leading-none tracking-[-0.04em] sm:text-[24px]">Whats Next<span className="text-[#67b9ff]" aria-hidden="true"><span className="brand-dot">.</span><span className="brand-dot">.</span><span className="brand-dot">.</span></span></h1></a>
+        <a href="/" aria-label="Whats Next home" className="order-1 shrink-0 md:order-none">
+          <h1 className="flex items-center">
+            <span className="sr-only">Whats Next</span>
+            <img
+              src="/logo.png"
+              alt=""
+              width={400}
+              height={100}
+              className="h-10 w-auto object-contain sm:h-[50px]"
+              decoding="async"
+            />
+            <span className="brand-dots ml-1 inline-flex items-center gap-0.5 text-[24px] leading-none text-[#67b9ff] sm:text-[28px]" aria-hidden="true">
+              <span className="brand-dot ">.</span>
+              <span className="brand-dot">.</span>
+              <span className="brand-dot">.</span>
+            </span>
+          </h1>
+        </a>
         <div className="order-2 ml-auto flex items-center gap-2 md:ml-0 md:contents">
           <button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} className="theme-toggle flex items-center gap-1.5 px-2.5 py-2 text-[11px] transition-colors hover:border-[#569cd6] sm:text-xs md:order-4">
             {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
@@ -155,7 +202,7 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
       <section aria-label="Contest overview" className="mt-4 grid grid-cols-2 items-stretch gap-2 sm:mt-5 sm:gap-3">
         <div data-surface="card" className="flex min-w-0 flex-col justify-between rounded-xl border border-[#353a40] bg-[#252526] p-3 sm:min-h-[185px] sm:p-6">
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className={label}>Today&apos;s status</p><p className="mt-2 text-[11px] leading-snug text-[#aeb7c1] sm:text-sm">{fmt(now, { weekday: 'short', day: 'numeric', month: 'short' })}</p></div><span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#41474f] text-[#a2adb8] sm:flex"><Radio size={16} aria-hidden="true" /></span></div>
-          <div className="mt-5 min-w-0 sm:mt-7" role="status" aria-live="polite">{live ? <><div className="flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-md bg-[#18394a] px-2 py-1 text-[10px] font-medium text-[#83cdf5]"><span className="h-1.5 w-1.5 rounded-full bg-[#55baff]" />Live now</span><span className="break-words text-[14px] font-medium leading-snug sm:text-[18px]">{live.name}</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#aab4bf] sm:text-xs">{platforms[live.platform].name} · Started {time(new Date(live.startTime))} · Ends in {Math.ceil((Date.parse(live.endTime) - now.getTime()) / 60000)}m</p></> : laterToday ? <><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#18394a] px-2 py-1 text-[10px] text-[#8dccfa]">Coming today</span><span className="break-words text-[14px] font-medium leading-snug sm:text-[18px]">{laterToday.name}</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#aab4bf] sm:text-xs">{platforms[laterToday.platform].name} · Starts at {time(new Date(laterToday.startTime))}</p></> : <><p className="text-[14px] font-medium leading-snug sm:text-[17px]">{filteredUnavailable ? 'Schedule unavailable' : 'No contests today'}</p><p className="mt-2 text-[11px] leading-relaxed text-[#939ca6] sm:text-xs">{filteredUnavailable ? 'Check back shortly.' : 'A little room to practice, perhaps?'}</p></>}</div>
+          <div className="mt-5 min-w-0 sm:mt-7" role="status" aria-live="polite">{live ? <><div className="flex flex-wrap items-center gap-2"><span className="live-status-badge inline-flex items-center gap-1.5 rounded-md bg-[#18394a] px-2 py-1 text-[10px] font-medium text-[#83cdf5]"><LiveStatusIndicator />Live now</span><span className="break-words text-[14px] font-medium leading-snug sm:text-[18px]">{live.name}</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#aab4bf] sm:text-xs">{platforms[live.platform].name} · Started {time(new Date(live.startTime))} · Ends in {Math.ceil((Date.parse(live.endTime) - now.getTime()) / 60000)}m</p></> : laterToday ? <><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#18394a] px-2 py-1 text-[10px] text-[#8dccfa]">Coming today</span><span className="break-words text-[14px] font-medium leading-snug sm:text-[18px]">{laterToday.name}</span></div><p className="mt-2 text-[11px] leading-relaxed text-[#aab4bf] sm:text-xs">{platforms[laterToday.platform].name} · Starts at {time(new Date(laterToday.startTime))}</p></> : <><p className="text-[14px] font-medium leading-snug sm:text-[17px]">{filteredUnavailable ? 'Schedule unavailable' : 'No contests today'}</p><p className="mt-2 text-[11px] leading-relaxed text-[#939ca6] sm:text-xs">{filteredUnavailable ? 'Check back shortly.' : 'A little room to practice, perhaps?'}</p></>}</div>
           {todayContest && <a href={contestLink(todayContest, now)} target="_blank" rel="noopener noreferrer" className="today-contest-link mt-4 flex w-fit items-center gap-1.5 rounded-md border border-[#37566d] px-3 py-2 text-[11px] font-medium text-[#d8edff] transition-colors hover:border-[#569cd6]">Open contest <ArrowUpRight size={13} aria-hidden="true" /></a>}
         </div>
         <div data-surface="card" className="flex min-w-0 flex-col justify-between rounded-xl border border-[#353a40] bg-[#252526] p-3 sm:min-h-[185px] sm:p-6">
@@ -164,7 +211,7 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
         </div>
       </section>
       {quote && <section aria-label="Motivation quote" className="flex flex-col rounded-xl border border-none bg-transparent p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div className="min-w-0"><p className="quote-highlight mt-2 max-w-3xl text-[14px] leading-relaxed sm:text-[16px]">“{quote.text}”</p></div><div className="flex shrink-0 items-center gap-1 self-end sm:self-center"><button onClick={() => vote(1)} disabled={!quoteData.votingEnabled || saving} aria-label="Upvote quote" aria-pressed={selected === 1} title={quoteData.votingEnabled ? 'Upvote quote' : 'Voting available after database setup'} className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected === 1 ? 'bg-[#174d70] text-[#9bd5ff]' : 'text-[#aab6c0] hover:bg-[#303b45]'}`}><ArrowUp size={16} aria-hidden="true" /><span className="tabular-nums">{quote.upvotes}</span></button><span className="h-4 w-px bg-[#414a52]" /><button onClick={() => vote(-1)} disabled={!quoteData.votingEnabled || saving} aria-label="Downvote quote" aria-pressed={selected === -1} title={quoteData.votingEnabled ? 'Downvote quote' : 'Voting available after database setup'} className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected === -1 ? 'bg-[#174d70] text-[#9bd5ff]' : 'text-[#aab6c0] hover:bg-[#303b45]'}`}><ArrowDown size={16} aria-hidden="true" /><span className="tabular-nums">{quote.downvotes}</span></button></div>{voteError && <p role="alert" className="text-xs text-[#ffb8a6]">{voteError}</p>}</section>}
-        <div className="flex items-center gap-2 text-[11px] text-[#929ba5]"><span className="font-bold text-[#569cd6]">{weekCount}</span> {weekCount === 1 ? 'contest' : 'contests'} on the calendar this week</div>
+        <div className="week-count-summary flex items-center gap-2 text-[11px] text-[#929ba5]"><span className="week-count-number font-bold text-[#569cd6]">{weekCount}</span> {weekCount === 1 ? 'contest' : 'contests'} on the calendar this week</div>
       <section aria-label="This week's contests" className="mt-2 sm:mt-10"><div className="mb-4 flex items-end justify-between gap-3">
         <div><p className={label}>Plan your next move</p><h2 className="mt-2 text-[20px] font-medium tracking-[-0.035em] sm:text-[23px]">This week <span className="ml-1 hidden text-[12px] font-normal tracking-normal text-[#929aa4] sm:inline">/ Monday to Sunday</span></h2></div><div className="flex items-center gap-2 whitespace-nowrap text-xs text-[#b2bbc5]"><CalendarDays size={15} aria-hidden="true" className="text-[#8e9eac]" />{dateRange(days[0], days[6])}</div></div>
         <div className="hidden grid-cols-7 gap-2 md:grid">{days.map(day => { const contests = filtered.filter(c => sameDay(new Date(c.startTime), day)); const today = sameDay(day, now); return <div key={day.toISOString()} data-surface="day" data-today={today || undefined} className={`min-h-[180px] min-w-0 rounded-xl border p-3 lg:min-h-[200px] ${today ? 'border-[#3794dc] bg-[#1c2934]' : 'border-[#363b42] bg-[#222426]'}`}><div className="flex items-start justify-between"><div><p className={`text-xs ${today ? 'text-[#83c7ff]' : 'text-[#a1abb5]'}`}>{fmt(day, { weekday: 'short' })}</p><p className="mt-1 text-[20px] font-medium leading-none">{day.getDate()}</p></div>{today && <span className="h-1.5 w-1.5 rounded-full bg-[#63b8f2]" />}</div><div className="mt-5 flex flex-col gap-1.5">{contests.length ? contests.map(c => <Chip key={c.id} contest={c} now={now} />) : <span className="text-xs text-[#89939e]">{filteredUnavailable ? 'Unavailable' : 'None'}</span>}</div></div>; })}</div>
@@ -180,11 +227,13 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
           <span> data: <a href="https://clist.by/" target="_blank" rel="noopener noreferrer" className="underline decoration-[#68737e] underline-offset-2 hover:text-[#83c7ff]">CLIST</a></span>
         </div>
         <div className="mt-6 border-t border-[#41464c] pt-5 text-center text-xs text-[#9ca6b0]">
+        <FooterLoadingAnimation />
           <p className="mx-auto max-w-3xl text-justify leading-relaxed">Whats Next brings upcoming contests from LeetCode, CodeChef, Codeforces, and AtCoder into one calendar. Check what&apos;s happening today, see what starts next, and scan the week ahead. Filter by platform, view start times in your local timezone, and open contest pages directly to plan practice and avoid missing a round. Use the daily overview to spot live events and countdowns, then use the weekly calendar to find quieter days for focused practice. Keeping schedules together makes it easier to plan ahead, follow the platforms you care about, and spend less time checking multiple sites. Registration and participation take place on each contest platform.</p>
-          <p className="mt-4">By Back Spaces</p>
+          <p className="mt-4">By BackSpaces</p>
         </div>
       </footer>
     </div>
+    
     <div ref={creatorPopoverRef} className="group fixed bottom-4 right-4 z-50" onPointerEnter={event => { if (event.pointerType === 'mouse') setCreatorHovered(true); }} onPointerLeave={event => { if (event.pointerType === 'mouse') { setCreatorHovered(false); setSuppressCreatorHover(false); } }}>
       <button type="button" aria-label="About this website" aria-expanded={creatorVisible} aria-controls="creator-credit" aria-describedby="creator-credit" onClick={toggleCreator} className="site-info-button flex h-9 w-9 items-center justify-center rounded-full border border-[#41474f] bg-[#252526] text-sm font-bold text-[#e5e5e5] shadow-lg transition-colors hover:bg-[#303b45]">i</button>
       <div id="creator-credit" role="tooltip" className={`site-info-tooltip absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg border border-[#41464c] bg-[#252526] px-3 py-2 text-xs text-[#e5e5e5] shadow-lg transition-opacity ${creatorVisible ? 'visible opacity-100' : 'invisible opacity-0'}`}>Created by Vidit Sharma</div>
