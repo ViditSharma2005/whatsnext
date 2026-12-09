@@ -27,6 +27,7 @@ The project is designed for quick contest discovery and low-friction planning. I
 - Shareable platform-filter URLs
 - Optional anonymous quote voting
 - Scheduled AI-generated motivational quotes
+- Lottie-powered live-status and footer animations with reduced-motion support
 - Server-side contest caching and database snapshots
 - Responsive layout for desktop, tablet, and mobile
 - Safe fallback behavior when a provider or integration is unavailable
@@ -40,6 +41,7 @@ The project is designed for quick contest discovery and low-friction planning. I
 | Language | TypeScript |
 | Styling | Tailwind CSS |
 | Icons | Lucide React |
+| Animations | Lottie React |
 | Database | Supabase / PostgreSQL |
 | Quote generation | Google Gemini |
 | Automation | GitHub Actions |
@@ -239,7 +241,9 @@ The production server will be available at [http://localhost:3000](http://localh
 │   ├── layout.tsx          # Root layout and metadata
 │   └── page.tsx            # Main application page
 ├── components/
-│   └── Board.tsx           # Contest calendar and interactive interface
+│   ├── Board.tsx           # Contest calendar and interactive interface
+│   ├── live-wave.json      # Live contest indicator animation
+│   └── loading.json        # Footer animation
 ├── lib/
 │   ├── contests.ts         # Provider integration and contest normalization
 │   ├── db.ts               # Supabase server helpers
