@@ -1,93 +1,354 @@
 # Whats Next...
 
-**Know what's next. Show up ready.**
+> A fast, unified coding-contest calendar that helps competitive programmers know what is happening, what starts next, and what to practice.
 
-A minimal coding contest calendar for LeetCode, CodeChef, Codeforces, and AtCoder. Built for a quick glance, on any screen.
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+
+## About the Project
+
+**Whats Next** brings coding contests from LeetCode, CodeChef, Codeforces, and AtCoder into one responsive calendar. It highlights contests happening today, shows countdowns to upcoming rounds, and provides an at-a-glance Monday-to-Sunday schedule in the user's local time zone.
+
+The project is designed for quick contest discovery and low-friction planning. It requires no account for normal use, works on desktop and mobile, and can operate with built-in fallback quotes when optional services are not configured.
+
+**Developed by [Vidit Sharma](https://github.com/ViditSharma2005).**
 
 ## Features
 
-- Live status, next contest countdown, and a Monday–Sunday calendar
-- Platform filters with shareable URLs and local time zone support
-- AI-generated quotes with anonymous community voting
-- Responsive dark interface and server-side caching
-- No accounts required
+- Live and upcoming contest information
+- Dedicated filters for LeetCode, CodeChef, Codeforces, and AtCoder
+- Monday-to-Sunday weekly calendar
+- Countdown timers and local-time scheduling
+- Direct links to official contest pages
+- Dark and light themes
+- Shareable platform-filter URLs
+- Optional anonymous quote voting
+- Scheduled AI-generated motivational quotes
+- Server-side contest caching and database snapshots
+- Responsive layout for desktop, tablet, and mobile
+- Safe fallback behavior when a provider or integration is unavailable
 
-## Stack
+## Technology Stack
 
-**Next.js · TypeScript · Tailwind CSS · Supabase · Gemini · GitHub Actions**
+| Area | Technology |
+| --- | --- |
+| Framework | Next.js 15 (App Router) |
+| Interface | React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS |
+| Icons | Lucide React |
+| Database | Supabase / PostgreSQL |
+| Quote generation | Google Gemini |
+| Automation | GitHub Actions |
+| Deployment | Vercel |
+| Analytics | Vercel Analytics |
 
-## Getting started
+## How the Application Works
 
-**Requirements:** Node.js 20+ and npm.
+The contest data is fetched through the following sources:
+
+- **LeetCode and CodeChef:** CompeteAPI
+- **Codeforces:** Official Codeforces API
+- **AtCoder:** CLIST, when account credentials are configured
+
+Contest results are normalized into a shared data format, cached in memory for 30 minutes, and optionally saved to Supabase as a latest snapshot. If all providers fail, the application can return the most recent available snapshot instead of crashing.
+
+Optional Supabase integration provides:
+
+- Stored contest snapshots
+- Daily motivational quotes
+- Anonymous, one-vote-per-quote state
+- Upvote and downvote totals
+- Basic server-side rate limiting
+- Controls for pausing scheduled quote generation
+
+## Getting Started
+
+### Prerequisites
+
+Install the following before running the project:
+
+- [Node.js](https://nodejs.org/) 20 or newer
+- npm
+- A terminal
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/ViditSharma2005/whatsnext.git
+cd whatsnext
+```
+
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-Create a `.env.local` file in the project root using `.env.example` as a template:
+### 3. Create the Local Environment File
 
-```env
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
-ADMIN_TOKEN=
-CLIST_USERNAME=
-CLIST_API_KEY=
+Create `.env.local` in the project root:
+
+```bash
+cp .env.example .env.local
 ```
 
-Run the app:
+On Windows Command Prompt, use:
+
+```bat
+copy .env.example .env.local
+```
+
+The complete environment variable reference is documented below.
+
+### 4. Start the Development Server
 
 ```bash
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Without configuration, the app uses built-in quotes, disables voting, and marks AtCoder data unavailable.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Configuration
+The app can start without optional environment variables. In that mode, it uses built-in quotes and limited fallback behavior. Supabase and CLIST integrations require the appropriate credentials.
 
-### Supabase
+## Environment Variables
 
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor.
-2. Add the project URL and secret key (`sb_secret_...`) to `.env.local` using the variable names above.
-3. Restart the development server. The schema adds starter quotes and enables anonymous voting.
+Create a `.env.local` file with the variables your setup needs:
 
-### CLIST
+```env
+# Supabase server credentials
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
 
-Add your CLIST username and API key to `.env.local` for AtCoder contests. AtCoder data is sourced from [CLIST](https://clist.by/); its coverage and availability may vary.
+# Protected quote-generation controls
+ADMIN_TOKEN=
 
-### Daily quotes
+# Required only by the GitHub Actions quote-generation script
+GEMINI_API_KEY=
 
-Add these **GitHub Actions repository secrets**:
+# Optional AtCoder provider credentials
+CLIST_USERNAME=
+CLIST_API_KEY=
+```
 
-| Secret | Purpose |
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SUPABASE_URL` | For database features | Supabase project REST API URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | For database features | Server-only Supabase secret key |
+| `ADMIN_TOKEN` | For admin controls | Bearer token that protects quote-generation controls |
+| `GEMINI_API_KEY` | For scheduled quote generation | Google AI Studio API key |
+| `CLIST_USERNAME` | For AtCoder | CLIST account username |
+| `CLIST_API_KEY` | For AtCoder | CLIST account API key |
+
+Never add a `NEXT_PUBLIC_` prefix to server secrets. Never commit `.env.local`, service-role keys, API keys, or admin tokens.
+
+## Supabase Setup
+
+1. Create a project at [supabase.com](https://supabase.com/).
+2. Open the project's **SQL Editor**.
+3. Run the contents of [`supabase/schema.sql`](supabase/schema.sql).
+4. Copy the project URL and `sb_secret_...` service-role key.
+5. Add those values to `.env.local`.
+6. Restart the Next.js development server.
+
+The schema creates and secures the following tables:
+
+- `quotes`
+- `quote_votes`
+- `vote_attempts`
+- `contest_snapshots`
+- `quote_generation_control`
+
+It also creates the `cast_quote_vote` PostgreSQL function used for atomic vote updates and adds four starter quotes.
+
+Row-level security is enabled, and direct access by anonymous or authenticated browser clients is revoked. Database operations use the server-side service-role key.
+
+## AtCoder Setup
+
+AtCoder contest data is retrieved from CLIST.
+
+1. Create or sign in to a [CLIST](https://clist.by/) account.
+2. Obtain your account username and API key.
+3. Add both values to `.env.local`:
+
+```env
+CLIST_USERNAME=your_username
+CLIST_API_KEY=your_api_key
+```
+
+AtCoder is unavailable when credentials are missing or CLIST cannot be reached. The application continues to load providers that are still available.
+
+## Quote Generation
+
+Motivational quotes can be generated automatically once per day through GitHub Actions.
+
+### Configure GitHub Secrets
+
+In the GitHub repository, open **Settings > Secrets and variables > Actions** and add:
+
+| Secret | Value |
 | --- | --- |
-| `GEMINI_API_KEY` | Generates a daily batch of quotes |
-| `SUPABASE_URL` | Connects the job to the database |
-| `SUPABASE_SERVICE_ROLE_KEY` | Saves quotes securely |
+| `GEMINI_API_KEY` | Google AI Studio API key |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase server secret key |
 
-In GitHub, open **Actions → Generate daily quotes → Run workflow** to test it. The workflow runs daily at **00:30 UTC / 6:00 AM IST**. If generation fails, existing quotes remain available.
+The workflow is defined in [`.github/workflows/generate-quotes.yml`](.github/workflows/generate-quotes.yml). It runs at 00:30 UTC (06:00 IST) and can also be started manually from **Actions > Generate daily quotes > Run workflow**.
 
-### Quote generation admin
+The generator accepts only original, valid-length quote strings and skips duplicates. If Gemini or Supabase fails, existing database records remain unchanged.
 
-For an existing Supabase database, run [`supabase/quote_generation_control.sql`](supabase/quote_generation_control.sql) once in the SQL Editor. Fresh databases get the same control table from [`supabase/schema.sql`](supabase/schema.sql).
+### Pause or Resume Generation
 
-Set a non-empty `ADMIN_TOKEN` as a server-only environment variable in `.env.local` for local testing and in Vercel when deploying. The token can be short for local testing; use a strong random token in production. Do not use a `NEXT_PUBLIC_` variable. Visit `/Admin/quotefunction`, enter that token, and use the page to view the exact quote count or pause/resume generation. The token stays in the page's memory and is not saved in local storage.
+1. Set a strong, random `ADMIN_TOKEN` in your local or production environment.
+2. Open `/Admin/quotefunction`.
+3. Enter the token.
+4. Use the controls to view the quote count or pause/resume generation.
 
-The GitHub Actions job checks the Supabase control row before calling Gemini. While paused, the scheduled job exits without generating or inserting quotes. The job still starts on its normal schedule.
+The token is sent to the server in the request header and is not stored in browser local storage.
 
-### Deploy
+## Available Scripts
 
-Import the repository into Vercel. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLIST_USERNAME`, `CLIST_API_KEY`, and `ADMIN_TOKEN` as Vercel environment variables, then deploy. The Gemini key belongs in GitHub Actions, not the website.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server on all network interfaces |
+| `npm run build` | Create an optimized production build |
+| `npm start` | Start the production server |
+| `npm run lint` | Run the configured Next.js lint command |
+| `npm run generate-quotes` | Generate and store quotes from local environment variables |
 
-## Data & privacy
+Build and run locally in production mode:
 
-Contest data comes from the official Codeforces API, CompeteAPI, and CLIST. It is cached server-side for 30 minutes; availability and completeness depend on the upstream sources. Supabase stores the last successful snapshot when configured.
+```bash
+npm run build
+npm start
+```
 
-Votes use an anonymous browser identifier—no user accounts. Rate limiting discourages repeat voting but cannot prevent all manipulation. Keep secret keys server-side; never commit `.env.local` or expose secrets in client code.
+The production server will be available at [http://localhost:3000](http://localhost:3000).
 
-## Cost
+## Project Structure
 
-The project can start on free tiers. Keep the Gemini project on its free tier without paid billing, and check each provider's current limits and terms. Free tiers are not a guarantee of unlimited traffic or availability; Vercel Hobby is for eligible personal, non-commercial use.
+```text
+.
+├── app/
+│   ├── Admin/              # Quote-generation administration page
+│   ├── api/                # Contest, quote, vote, and admin API routes
+│   ├── globals.css         # Global and theme styles
+│   ├── layout.tsx          # Root layout and metadata
+│   └── page.tsx            # Main application page
+├── components/
+│   └── Board.tsx           # Contest calendar and interactive interface
+├── lib/
+│   ├── contests.ts         # Provider integration and contest normalization
+│   ├── db.ts               # Supabase server helpers
+│   ├── platforms.ts        # Platform metadata
+│   ├── quotes.ts           # Quote loading and fallback data
+│   └── types.ts            # Shared application types
+├── scripts/
+│   └── generate-quotes.mjs # Gemini quote-generation automation
+├── supabase/
+│   ├── schema.sql          # Database schema and starter data
+│   └── quote_generation_control.sql
+└── .github/workflows/      # Scheduled quote generation
+```
+
+## API Routes
+
+| Route | Method | Purpose |
+| --- | --- | --- |
+| `/api/contests` | `GET` | Return normalized contest data |
+| `/api/quotes` | `GET` | Return stored or fallback quotes |
+| `/api/vote` | `POST` | Cast or remove an anonymous quote vote |
+| `/api/admin/quote-function` | `GET` | Read quote-generation status |
+| `/api/admin/quote-function` | `POST` | Pause or resume quote generation |
+
+Admin endpoints require `ADMIN_TOKEN` as a `Bearer` authorization header.
+
+## Deployment
+
+### Deploy on Vercel
+
+1. Push the repository to GitHub.
+2. Import the repository at [vercel.com/new](https://vercel.com/new).
+3. Keep the framework preset as **Next.js**.
+4. Add the required environment variables:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `CLIST_USERNAME`
+   - `CLIST_API_KEY`
+   - `ADMIN_TOKEN`
+5. Deploy the project.
+
+Store `GEMINI_API_KEY` in GitHub Actions secrets when using scheduled quote generation. It is not needed by the website at runtime.
+
+Environment names and values should be changed when moving between development, preview, and production deployments.
+
+## Data and Privacy
+
+- Contest schedules are sourced from third-party providers.
+- Provider availability, completeness, and update frequency may vary.
+- Contest data is cached and optionally backed up to Supabase.
+- Anonymous vote identifiers are hashed and used to maintain voting state.
+- No user account or personal profile is required for normal use.
+- Secret keys are accessed only by server-side code or GitHub Actions.
+
+Supabase Row-Level Security and server-side operations protect database access, but no public voting system is completely resistant to automated abuse. The implemented rate limit reduces simple repeated voting but is not intended as a substitute for a comprehensive abuse-prevention service.
+
+## Troubleshooting
+
+### Port 3000 is already in use
+
+Stop the process using the port or run Next.js on another port:
+
+```bash
+npm run dev -- --port 3001
+```
+
+### Contest data is stale or missing
+
+Check network access and provider availability. For CLIST or database integrations, verify the environment variables and restart the server after changing `.env.local`.
+
+### Quotes or voting are unavailable
+
+Confirm that `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are valid and that [`supabase/schema.sql`](supabase/schema.sql) was run successfully.
+
+### Admin controls reject the token
+
+The `ADMIN_TOKEN` used in `.env.local` must exactly match the token entered on `/Admin/quotefunction`. Restart the server after changing local environment variables.
+
+### GitHub quote generation fails
+
+Verify the GitHub Actions secrets, the Gemini API key, and the Supabase control table. If quote generation is paused, scheduled runs intentionally stop without changing existing quotes.
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository.
+2. Create a focused feature or bug-fix branch.
+3. Make and test your changes.
+4. Open a pull request with a clear description and testing notes.
+
+Please keep changes accessible, responsive, and consistent with the existing Next.js, TypeScript, and Tailwind patterns.
+
+## Security
+
+Do not commit credentials or use a browser-visible `NEXT_PUBLIC_` variable for secrets. Rotate exposed keys immediately and remove them from Git history where necessary.
+
+If you discover a security issue, report it privately to the repository owner rather than posting sensitive details in a public issue.
+
+## License
+
+No license is currently defined in this repository. A license must be added before the project can be considered open for unrestricted reuse or redistribution.
+
+## Author
+
+Created by **Vidit Sharma**.
+
+GitHub: [@ViditSharma2005](https://github.com/ViditSharma2005)
 
 ---
 
-<p align="center">by backspaces</p>
+<p align="center">Whats Next... — Know what's next. Show up ready.</p>
