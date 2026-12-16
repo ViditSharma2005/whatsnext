@@ -36,6 +36,7 @@ function logAction(action: string) {
 
 function DashboardContent() {
   const [events, setEvents] = useState<ScheduledEvent[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ScheduledEvent['category']>('all');
   const [logs, setLogs] = useState<AdminLog[]>([]);
   const [logsHasMore, setLogsHasMore] = useState(false);
   const [eventsError, setEventsError] = useState('');
@@ -43,6 +44,9 @@ function DashboardContent() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState('');
+  const filteredEvents = categoryFilter === 'all'
+    ? events
+    : events.filter(event => event.category === categoryFilter);
 
   const loadEvents = useCallback(async () => {
     const response = await fetch('/api/admin/events', { cache: 'no-store' });
@@ -109,8 +113,8 @@ function DashboardContent() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-xl border border-[#404040] bg-[#252526] p-5 sm:p-6" data-surface="card">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
+        <section className="rounded-xl border border-[#404040] bg-[#252526] p-3 sm:p-6" data-surface="card">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm text-[#9ba5af]">Scheduled events</p>
@@ -118,11 +122,11 @@ function DashboardContent() {
             </div>
             <CalendarDays className="text-sky-400" aria-hidden="true" />
           </div>
-          <a href="/Admin/events/new" className="mt-5 inline-flex items-center gap-2 rounded-md bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-600">
+          <a href="/Admin/events/new" className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-sky-700 px-2.5 py-2 text-xs font-semibold text-white hover:bg-sky-600 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
             <CirclePlus size={16} aria-hidden="true" /> Add event
           </a>
         </section>
-        <section className="rounded-xl border border-[#404040] bg-[#252526] p-5 sm:p-6" data-surface="card">
+        <section className="rounded-xl border border-[#404040] bg-[#252526] p-3 sm:p-6" data-surface="card">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm text-[#9ba5af]">Quote engine</p>
@@ -130,8 +134,8 @@ function DashboardContent() {
             </div>
             <Quote className="text-sky-400" aria-hidden="true" />
           </div>
-          <a href="/Admin/quotefunction" className="mt-5 inline-flex items-center gap-2 rounded-md border border-[#525c67] px-4 py-2.5 text-sm font-semibold text-[#d6e0e9] hover:border-sky-500">
-            Open quote controls <ExternalLink size={14} aria-hidden="true" />
+          <a href="/Admin/quotefunction" className="mt-5 inline-flex items-center gap-1 rounded-md border border-[#525c67] px-2.5 py-2 text-xs font-semibold text-[#d6e0e9] hover:border-sky-500 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm">
+            <span className="sm:hidden">Quote controls</span><span className="hidden sm:inline">Open quote controls</span> <ExternalLink size={14} aria-hidden="true" />
           </a>
         </section>
       </div>
@@ -142,9 +146,18 @@ function DashboardContent() {
             <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#929aa4]">Manage calendar events</p>
             <h2 className="mt-1 text-xl font-semibold">Scheduled events</h2>
           </div>
-          <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded-md border border-[#525c67] px-3 py-2 text-sm text-[#c8d0d8] hover:border-sky-500 disabled:opacity-60">
-            {loading ? 'Refreshing…' : 'Refresh'}
-          </button>
+          <div className="flex items-center gap-2">
+            <label htmlFor="event-category-filter" className="sr-only">Filter scheduled events by category</label>
+            <select id="event-category-filter" value={categoryFilter} onChange={event => setCategoryFilter(event.target.value as typeof categoryFilter)} className="admin-field rounded-md border px-3 py-2 text-sm focus:border-sky-500 focus:outline-none">
+              <option value="all">All categories</option>
+              <option value="assessment">Assessment</option>
+              <option value="hackathon">Hackathon</option>
+              <option value="other">Other</option>
+            </select>
+            <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded-md border border-[#525c67] px-3 py-2 text-sm text-[#c8d0d8] hover:border-sky-500 disabled:opacity-60">
+              {loading ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
         </div>
         {eventsError && <p role="alert" className="mb-4 rounded-md border border-red-800 bg-red-950/40 p-3 text-sm text-red-300">{eventsError}</p>}
         {message && <p role="status" className="mb-4 rounded-md border border-[#3b6b4c] bg-[#14291c] p-3 text-sm text-emerald-200">{message}</p>}
@@ -153,8 +166,13 @@ function DashboardContent() {
             No scheduled events yet. Add one to show it on the calendar.
           </div>
         )}
+        {!loading && !eventsError && events.length > 0 && filteredEvents.length === 0 && (
+          <div className="rounded-xl border border-[#404040] bg-[#252526] p-6 text-sm text-[#9ba5af]" data-surface="card">
+            {categoryFilter === 'all' ? 'No events found.' : `No ${categoryName[categoryFilter].toLowerCase()} events found.`}
+          </div>
+        )}
         <div className="space-y-3">
-          {events.map(event => {
+          {filteredEvents.map(event => {
             const ended = Date.parse(event.endAt) <= Date.now();
             return (
               <article key={event.id} className="rounded-xl border border-[#404040] bg-[#252526] p-4 sm:p-5" data-surface="card">
@@ -162,9 +180,9 @@ function DashboardContent() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words font-semibold"><a href={`/Admin/events/${event.id}`} className="event-name hover:text-sky-300 hover:underline">{event.name}</a></h3>
-                      <span className="rounded-full border border-[#525c67] px-2 py-0.5 text-[11px] text-[#bac5cf]">{categoryName[event.category]}</span>
-                      {event.banner && <span className="rounded-full border border-sky-800 bg-sky-950/40 px-2 py-0.5 text-[11px] text-sky-300">Banner</span>}
-                      {ended && <span className="rounded-full border border-[#725638] px-2 py-0.5 text-[11px] text-amber-300">Ended · pending weekly cleanup</span>}
+                      <span className="admin-category-tag" data-category={event.category}>{categoryName[event.category]}</span>
+                      {event.banner && <span className="admin-banner-tag">Banner</span>}
+                      {ended && <span className="admin-ended-tag">Ended · pending weekly cleanup</span>}
                     </div>
                     <p className="mt-1.5 text-sm text-[#a3aeb8]">{dateTime(event.startAt)} – {dateTime(event.endAt)}</p>
                     {event.description && <p className="mt-2 line-clamp-2 text-sm text-[#bac5cf]">{event.description}</p>}

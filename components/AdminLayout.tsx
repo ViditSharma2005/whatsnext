@@ -89,7 +89,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
     <button
       type="button"
       onClick={toggleTheme}
-      className="rounded-md border border-[#41474f] p-2 text-[#c8d0d8] transition-colors hover:border-[#569cd6]"
+      className="admin-nav-control rounded-md border border-[#41474f] p-2 text-[#c8d0d8] transition-colors hover:border-[#569cd6]"
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
     >
@@ -98,12 +98,12 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
   );
 
   if (loading) {
-    return <main className="min-h-screen bg-[rgb(30,30,30)] px-4 py-10 text-[#e5e5e5]"><p className="mx-auto max-w-3xl text-sm">Checking admin access…</p></main>;
+    return <main data-admin-panel className="min-h-screen bg-[rgb(30,30,30)] px-4 py-10 text-[#e5e5e5]"><p className="mx-auto max-w-3xl text-sm">Checking admin access…</p></main>;
   }
 
   if (!authenticated) {
     return (
-      <main className="min-h-screen bg-[rgb(30,30,30)] px-4 py-10 text-[#e5e5e5] sm:px-8">
+      <main data-admin-panel className="min-h-screen bg-[rgb(30,30,30)] px-4 py-10 text-[#e5e5e5] sm:px-8">
         <section className="mx-auto max-w-md">
           <div className="mb-8 flex items-center justify-between">
             <a href="/" className="text-sm text-sky-400 hover:underline">&larr; Back to calendar</a>
@@ -133,17 +133,17 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[rgb(30,30,30)] px-4 py-6 text-[#e5e5e5] sm:px-8 sm:py-10">
+    <main data-admin-panel className="min-h-screen bg-[rgb(30,30,30)] px-4 py-6 text-[#e5e5e5] sm:px-8 sm:py-10">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#34383d] pb-5">
+        <header className="admin-header mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#34383d] pb-5">
           <div>
             <a href="/Admin" className="text-xs font-medium uppercase tracking-[0.14em] text-sky-400 hover:underline">Whats Next · Admin</a>
             <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">{title}</h1>
           </div>
           <div className="flex items-center gap-2">
-            <a href="/" className="rounded-md border border-[#41474f] px-3 py-2 text-sm text-[#c8d0d8] hover:border-[#569cd6]">Calendar</a>
+            <a href="/" className="admin-nav-control rounded-md border border-[#41474f] px-3 py-2 text-sm text-[#c8d0d8] hover:border-[#569cd6]">Calendar</a>
             {themeButton}
-            <button type="button" onClick={() => void signOut()} className="rounded-md border border-[#41474f] px-3 py-2 text-sm text-[#c8d0d8] hover:border-[#569cd6]">Lock</button>
+            <button type="button" onClick={() => void signOut()} className="admin-nav-control rounded-md border border-[#41474f] px-3 py-2 text-sm text-[#c8d0d8] hover:border-[#569cd6]">Lock</button>
           </div>
         </header>
         {error && <p role="alert" className="mb-5 rounded-md border border-red-800 bg-red-950/40 p-3 text-sm text-red-300">{error}</p>}

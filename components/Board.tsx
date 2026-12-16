@@ -251,47 +251,49 @@ export default function Board({ initialContests, initialQuotes, initialEvents }:
           if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setBannerPaused(false);
         }}
       >
-        <div className="event-banner rounded-xl border px-4 py-3 sm:px-5" data-surface="card" aria-live="off">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="event-category rounded-full px-2 py-1 text-[10px] font-semibold">
-                  {activeBanner.category === 'assessment' ? 'Assessment' : activeBanner.category === 'hackathon' ? 'Hackathon' : 'Other'}
-                </span>
-              </div>
-              <h2 className="event-name mt-1 break-words text-lg font-semibold leading-snug sm:text-xl">{activeBanner.name}</h2>
-              <div className="event-muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs sm:text-sm">
-                <span>
-                  <strong className="event-kicker font-medium">Start:</strong>{' '}
-                  {fmt(new Date(activeBanner.startAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.startAt))}
-                  {' · '}{Date.parse(activeBanner.startAt) > now.getTime() ? `in ${countdown(Date.parse(activeBanner.startAt) - now.getTime())}` : 'Started'}
-                </span>
-                <span>
-                  <strong className="event-kicker font-medium">End:</strong>{' '}
-                  {fmt(new Date(activeBanner.endAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.endAt))}
-                  {' · in '}{countdown(Date.parse(activeBanner.endAt) - now.getTime())}
-                </span>
-                <span>
-                  <strong className="event-kicker font-medium">Duration:</strong>{' '}
-                  {duration(Math.max(0, Math.round((Date.parse(activeBanner.endAt) - Date.parse(activeBanner.startAt)) / 60000)))}
-                </span>
-              </div>
-              {(activeBanner.venue || activeBanner.organizer) && (
-                <p className="event-muted mt-2 text-xs leading-relaxed">
-                  {[activeBanner.venue, activeBanner.organizer].filter(Boolean).join(' · ')}
-                </p>
-              )}
+        <div className="event-banner rounded-xl border p-3 sm:p-4" data-surface="card" aria-live="off">
+          <div className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-3 md:grid-cols-[58px_minmax(170px,1fr)_minmax(250px,1.45fr)_auto] md:gap-x-5">
+            <div className="event-date row-span-1 grid min-h-[54px] place-content-center rounded-lg border text-center md:row-span-2">
+              <span className="event-date-month text-[10px] font-bold uppercase tracking-[0.08em]">{fmt(new Date(activeBanner.startAt), { month: 'short' })}</span>
+              <span className="event-date-day text-[24px] font-bold leading-none">{new Date(activeBanner.startAt).getDate()}</span>
             </div>
-            {(activeBanner.link || bannerEvents.length > 1) && <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 md:justify-end">
-              {activeBanner.link && <a href={activeBanner.link} target="_blank" rel="noopener noreferrer" className="event-detail-link inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold">Open <ArrowUpRight size={13} aria-hidden="true" /></a>}
+
+            <div className="min-w-0 md:col-start-2 md:row-start-1">
+              <h2 className="event-name break-words text-base font-semibold leading-snug sm:text-lg">{activeBanner.name}</h2>
+              <span className="event-category mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                {activeBanner.category === 'assessment' ? 'Assessment' : activeBanner.category === 'hackathon' ? 'Hackathon' : 'Other'}
+              </span>
+            </div>
+
+            <div className="event-details col-span-2 grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-xs sm:grid-cols-3 md:col-span-1 md:col-start-3 md:row-span-2 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+              <div className="min-w-0">
+                <p className="event-detail-label text-[10px] font-semibold uppercase tracking-wide">Starts</p>
+                <p className="event-detail-value mt-1 leading-snug">{fmt(new Date(activeBanner.startAt), { month: 'short', day: 'numeric' })} · {time(new Date(activeBanner.startAt))}</p>
+                <p className="event-muted mt-0.5">{Date.parse(activeBanner.startAt) > now.getTime() ? `in ${countdown(Date.parse(activeBanner.startAt) - now.getTime())}` : 'Started'}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="event-detail-label text-[10px] font-semibold uppercase tracking-wide">Ends</p>
+                <p className="event-detail-value mt-1 leading-snug">{fmt(new Date(activeBanner.endAt), { month: 'short', day: 'numeric' })} · {time(new Date(activeBanner.endAt))}</p>
+                <p className="event-muted mt-0.5">in {countdown(Date.parse(activeBanner.endAt) - now.getTime())}</p>
+              </div>
+              <div className="min-w-0">
+                <p className="event-detail-label text-[10px] font-semibold uppercase tracking-wide">Duration</p>
+                <p className="event-detail-value mt-1 leading-snug">{duration(Math.max(0, Math.round((Date.parse(activeBanner.endAt) - Date.parse(activeBanner.startAt)) / 60000)))}</p>
+                {(activeBanner.venue || activeBanner.organizer) && <p className="event-muted mt-0.5 truncate">{[activeBanner.venue, activeBanner.organizer].filter(Boolean).join(' · ')}</p>}
+              </div>
+            </div>
+
+            <div className="col-span-2 flex items-center justify-between gap-3 md:col-span-1 md:col-start-4 md:row-span-2 md:flex-col md:items-end md:justify-center">
+              {activeBanner.link && <a href={activeBanner.link} target="_blank" rel="noopener noreferrer" className="event-detail-link inline-flex items-center gap-1 rounded-md px-3 py-2 text-xs font-semibold">Open <ArrowUpRight size={13} aria-hidden="true" /></a>}
               {bannerEvents.length > 1 && <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5" aria-label={`Event ${bannerIndex + 1} of ${bannerEvents.length}`}>
-                  {bannerEvents.map((event, index) => <button key={event.id} type="button" onClick={() => setBannerIndex(index)} aria-label={`Show event ${index + 1}: ${event.name}`} aria-current={index === bannerIndex ? 'true' : undefined} className={`event-indicator h-2 rounded-full transition-all ${index === bannerIndex ? 'event-indicator-active w-6' : 'w-2'}`} />)}
-                </div>
                 <button type="button" aria-label="Previous event" onClick={() => setBannerIndex(index => (index - 1 + bannerEvents.length) % bannerEvents.length)} className="event-control rounded-md border p-1.5"><ArrowLeft size={14} aria-hidden="true" /></button>
+                <span className="event-muted min-w-8 text-center text-xs tabular-nums">{bannerIndex + 1} / {bannerEvents.length}</span>
                 <button type="button" aria-label="Next event" onClick={() => setBannerIndex(index => (index + 1) % bannerEvents.length)} className="event-control rounded-md border p-1.5"><ArrowRight size={14} aria-hidden="true" /></button>
+                <div className="ml-1 flex items-center gap-1" aria-label={`Event ${bannerIndex + 1} of ${bannerEvents.length}`}>
+                  {bannerEvents.map((event, index) => <button key={event.id} type="button" onClick={() => setBannerIndex(index)} aria-label={`Show event ${index + 1}: ${event.name}`} aria-current={index === bannerIndex ? 'true' : undefined} className={`event-indicator h-1.5 rounded-full transition-all ${index === bannerIndex ? 'event-indicator-active w-4' : 'w-1.5'}`} />)}
+                </div>
               </div>}
-            </div>}
+            </div>
           </div>
         </div>
       </section>}
