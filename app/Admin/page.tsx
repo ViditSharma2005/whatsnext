@@ -161,7 +161,7 @@ function DashboardContent() {
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="break-words font-semibold"><a href={`/Admin/events/${event.id}`} className="hover:text-sky-300 hover:underline">{event.name}</a></h3>
+                      <h3 className="break-words font-semibold"><a href={`/Admin/events/${event.id}`} className="event-name hover:text-sky-300 hover:underline">{event.name}</a></h3>
                       <span className="rounded-full border border-[#525c67] px-2 py-0.5 text-[11px] text-[#bac5cf]">{categoryName[event.category]}</span>
                       {event.banner && <span className="rounded-full border border-sky-800 bg-sky-950/40 px-2 py-0.5 text-[11px] text-sky-300">Banner</span>}
                       {ended && <span className="rounded-full border border-[#725638] px-2 py-0.5 text-[11px] text-amber-300">Ended · pending weekly cleanup</span>}

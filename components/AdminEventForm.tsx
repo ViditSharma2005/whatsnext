@@ -30,7 +30,7 @@ const emptyValues: EventFormValues = {
   banner: false,
 };
 
-const fieldClass = 'mt-1.5 w-full rounded-md border border-[#525c67] bg-[#1e1e1e] px-3 py-2.5 text-sm text-[#e5e5e5] outline-none focus:border-sky-500';
+const fieldClass = 'admin-field mt-1.5 w-full rounded-md border px-3 py-2.5 text-sm outline-none focus:border-sky-500';
 
 function toLocalInputValue(value: string) {
   const date = new Date(value);

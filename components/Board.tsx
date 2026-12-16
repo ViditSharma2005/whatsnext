@@ -35,8 +35,8 @@ function Chip({ contest, now, mobile = false }: { contest: Contest; now: Date; m
   return <a data-platform={contest.platform} title={contest.name} aria-label={`${contest.name}, ${time(new Date(contest.startTime))}`} href={contestLink(contest, now)} target="_blank" rel="noopener noreferrer" className={`contest-link group flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border px-2.5 py-2 text-xs leading-tight transition-colors hover:brightness-125 ${p.color}`}><span className="min-w-0 font-medium">{p.name}{division ? ` ${division}` : mobile ? suffix : ''}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(contest.startTime))}</span></a>;
 }
 function EventChip({ event, mobile = false }: { event: ScheduledEvent; mobile?: boolean }) {
-  const content = <><span className="min-w-0 font-medium">{event.name}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(event.startAt))}</span></>;
-  const className = `flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border border-[#76562f] bg-[#322819] px-2.5 py-2 text-xs leading-tight text-[#f3d9a8] transition-colors hover:border-[#c99442]`;
+  const content = <><span className="event-name min-w-0 font-medium">{event.name}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(event.startAt))}</span></>;
+  const className = `event-chip flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border px-2.5 py-2 text-xs leading-tight transition-colors`;
   return event.link
     ? <a href={event.link} target="_blank" rel="noopener noreferrer" title={`${event.name} · ${event.category}`} className={className}>{content}</a>
     : <div title={`${event.name} · ${event.category}`} className={className}>{content}</div>;
@@ -238,7 +238,7 @@ export default function Board({ initialContests, initialQuotes, initialEvents }:
           </button>
           <div className="flex items-center gap-2 rounded-md border border-[#3c424a] px-2.5 py-2 text-[11px] text-[#b3bdc8] md:order-3"><CalendarDays size={13} aria-hidden="true" />Today: {todayCount}</div>
         </div>
-        <nav aria-label="Filter by platform" className="order-3 flex w-full flex-wrap items-center justify-between gap-1 sm:gap-1.5 md:order-2 md:ml-auto md:w-auto md:justify-start">{(['all', ...platformList] as const).map(p => <button key={p} onClick={() => changeFilter(p)} aria-pressed={filter === p} className={`flex-auto rounded-md border px-2 py-2 text-center text-[11px] transition-colors md:flex-none md:text-left sm:px-3.5 sm:text-xs ${filter === p ? 'border-[#3794dc] bg-[#0e639c] text-white' : 'border-none text-[#b9bec6] hover:border-[#569cd6] hover:text-white'}`}>{p === 'all' ? 'All' : p === 'atcoder' ? <span className="atcoder-rainbow">{platforms[p].name}</span> : platforms[p].name}</button>)}</nav>
+        <nav aria-label="Filter by platform" className="order-3 flex w-full flex-wrap items-center justify-between gap-1 sm:gap-1.5 md:order-2 md:ml-auto md:w-auto md:justify-start">{(['all', ...platformList] as const).map(p => <button key={p} onClick={() => changeFilter(p)} aria-pressed={filter === p} className={`flex-auto rounded-md border px-2 py-2 text-center text-[11px] transition-colors md:flex-none md:text-left sm:px-3.5 sm:text-xs ${filter === p ? 'border-[#3794dc] bg-[#0e639c] text-white' : 'border-none text-[#b9bec6] hover:border-[#569cd6] hover:text-white'}`}>{p === 'all' ? 'All' : platforms[p].name}</button>)}</nav>
       </header>
       {totalFailure && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#6d4232] bg-[#2a1e18] p-4 text-sm text-[#edc4aa]">Couldn&apos;t load contests. Please try again. <button onClick={refreshNow} disabled={refreshing} className="rounded-lg border border-[#8a624c] px-3 py-2 text-xs hover:bg-[#413024]">{refreshing ? 'Trying…' : 'Try again'}</button></div>}
       {activeBanner && <section
@@ -251,24 +251,48 @@ export default function Board({ initialContests, initialQuotes, initialEvents }:
           if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setBannerPaused(false);
         }}
       >
-        <div className="event-banner relative overflow-hidden rounded-xl border border-[#76562f] bg-[linear-gradient(110deg,#302619,#252526_65%,#1d2933)] p-4 sm:p-5" data-surface="card" aria-live="off">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#dfb86e]">Important event</p>
-              <h2 className="mt-2 break-words text-lg font-semibold leading-snug sm:text-xl">{activeBanner.name}</h2>
-              <p className="mt-1 text-xs text-[#d7c5a5]">{activeBanner.category === 'assessment' ? 'Assessment' : activeBanner.category === 'hackathon' ? 'Hackathon' : 'Other'} · {fmt(new Date(activeBanner.startAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.startAt))}</p>
-              {activeBanner.description && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#c7c1b6]">{activeBanner.description}</p>}
-              {activeBanner.venue && <p className="mt-2 text-xs text-[#b8c2cc]">{activeBanner.venue}</p>}
-              {activeBanner.link && <a href={activeBanner.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 rounded-md border border-[#9a743c] px-3 py-1.5 text-xs font-medium text-[#f3d9a8] hover:bg-[#503d23]">Event details <ArrowUpRight size={13} aria-hidden="true" /></a>}
+        <div className="event-banner rounded-xl border px-4 py-3 sm:px-5" data-surface="card" aria-live="off">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="event-category rounded-full px-2 py-1 text-[10px] font-semibold">
+                  {activeBanner.category === 'assessment' ? 'Assessment' : activeBanner.category === 'hackathon' ? 'Hackathon' : 'Other'}
+                </span>
+              </div>
+              <h2 className="event-name mt-1 break-words text-lg font-semibold leading-snug sm:text-xl">{activeBanner.name}</h2>
+              <div className="event-muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs sm:text-sm">
+                <span>
+                  <strong className="event-kicker font-medium">Start:</strong>{' '}
+                  {fmt(new Date(activeBanner.startAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.startAt))}
+                  {' · '}{Date.parse(activeBanner.startAt) > now.getTime() ? `in ${countdown(Date.parse(activeBanner.startAt) - now.getTime())}` : 'Started'}
+                </span>
+                <span>
+                  <strong className="event-kicker font-medium">End:</strong>{' '}
+                  {fmt(new Date(activeBanner.endAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.endAt))}
+                  {' · in '}{countdown(Date.parse(activeBanner.endAt) - now.getTime())}
+                </span>
+                <span>
+                  <strong className="event-kicker font-medium">Duration:</strong>{' '}
+                  {duration(Math.max(0, Math.round((Date.parse(activeBanner.endAt) - Date.parse(activeBanner.startAt)) / 60000)))}
+                </span>
+              </div>
+              {(activeBanner.venue || activeBanner.organizer) && (
+                <p className="event-muted mt-2 text-xs leading-relaxed">
+                  {[activeBanner.venue, activeBanner.organizer].filter(Boolean).join(' · ')}
+                </p>
+              )}
             </div>
-            {bannerEvents.length > 1 && <div className="flex shrink-0 items-center gap-1">
-              <button type="button" aria-label="Previous event" onClick={() => setBannerIndex(index => (index - 1 + bannerEvents.length) % bannerEvents.length)} className="rounded-md border border-[#76562f] p-2 text-[#f3d9a8] hover:bg-[#503d23]"><ArrowLeft size={16} aria-hidden="true" /></button>
-              <button type="button" aria-label="Next event" onClick={() => setBannerIndex(index => (index + 1) % bannerEvents.length)} className="rounded-md border border-[#76562f] p-2 text-[#f3d9a8] hover:bg-[#503d23]"><ArrowRight size={16} aria-hidden="true" /></button>
+            {(activeBanner.link || bannerEvents.length > 1) && <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 md:justify-end">
+              {activeBanner.link && <a href={activeBanner.link} target="_blank" rel="noopener noreferrer" className="event-detail-link inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold">Open <ArrowUpRight size={13} aria-hidden="true" /></a>}
+              {bannerEvents.length > 1 && <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5" aria-label={`Event ${bannerIndex + 1} of ${bannerEvents.length}`}>
+                  {bannerEvents.map((event, index) => <button key={event.id} type="button" onClick={() => setBannerIndex(index)} aria-label={`Show event ${index + 1}: ${event.name}`} aria-current={index === bannerIndex ? 'true' : undefined} className={`event-indicator h-2 rounded-full transition-all ${index === bannerIndex ? 'event-indicator-active w-6' : 'w-2'}`} />)}
+                </div>
+                <button type="button" aria-label="Previous event" onClick={() => setBannerIndex(index => (index - 1 + bannerEvents.length) % bannerEvents.length)} className="event-control rounded-md border p-1.5"><ArrowLeft size={14} aria-hidden="true" /></button>
+                <button type="button" aria-label="Next event" onClick={() => setBannerIndex(index => (index + 1) % bannerEvents.length)} className="event-control rounded-md border p-1.5"><ArrowRight size={14} aria-hidden="true" /></button>
+              </div>}
             </div>}
           </div>
-          {bannerEvents.length > 1 && <div className="mt-4 flex items-center justify-center gap-1.5" aria-label={`Event ${bannerIndex + 1} of ${bannerEvents.length}`}>
-            {bannerEvents.map((event, index) => <button key={event.id} type="button" onClick={() => setBannerIndex(index)} aria-label={`Show event ${index + 1}: ${event.name}`} aria-current={index === bannerIndex ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${index === bannerIndex ? 'w-6 bg-[#e6bd70]' : 'w-1.5 bg-[#806a48] hover:bg-[#c49d5a]'}`} />)}
-          </div>}
         </div>
       </section>}
       <section aria-label="Contest overview" className="mt-4 grid grid-cols-2 items-stretch gap-2 sm:mt-5 sm:gap-3">
@@ -308,7 +332,11 @@ export default function Board({ initialContests, initialQuotes, initialEvents }:
     
     <div ref={creatorPopoverRef} className="group fixed bottom-4 right-4 z-50" onPointerEnter={event => { if (event.pointerType === 'mouse') setCreatorHovered(true); }} onPointerLeave={event => { if (event.pointerType === 'mouse') { setCreatorHovered(false); setSuppressCreatorHover(false); } }}>
       <button type="button" aria-label="About this website" aria-expanded={creatorVisible} aria-controls="creator-credit" aria-describedby="creator-credit" onClick={toggleCreator} className="site-info-button flex h-9 w-9 items-center justify-center rounded-full border border-[#41474f] bg-[#252526] text-sm font-bold text-[#e5e5e5] shadow-lg transition-colors hover:bg-[#303b45]">i</button>
-      <div id="creator-credit" role="tooltip" className={`site-info-tooltip absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg border border-[#41464c] bg-[#252526] px-3 py-2 text-xs text-[#e5e5e5] shadow-lg transition-opacity ${creatorVisible ? 'visible opacity-100' : 'invisible opacity-0'}`}>Created by Vidit Sharma</div>
+      <div id="creator-credit" role="group" aria-label="About this website" className={`site-info-tooltip absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg border border-[#41464c] bg-[#252526] px-3 py-2 text-xs text-[#e5e5e5] shadow-lg transition-opacity ${creatorVisible ? 'visible opacity-100' : 'invisible opacity-0'}`}>
+        <span>Created by Vidit Sharma</span>
+        <span className="mx-1.5 text-[#929ba5]" aria-hidden="true">·</span>
+        <a href="/Admin" className="site-admin-link font-medium hover:underline">Admin panel</a>
+      </div>
     </div>
   </main>;
 }
