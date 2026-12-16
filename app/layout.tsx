@@ -7,4 +7,4 @@ export const metadata: Metadata = {
         icon: '/favicon.webp',
     }
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body>{children}<footer aria-label="Site version" className="site-version border-t border-[#41464c] px-4 py-3 text-center text-[10px] text-[#9ca6b0]">Version 2.1</footer><Analytics /></body></html>; }
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body>{children}<footer aria-label="Site version" className="site-version border-t border-[#41464c] px-4 py-3 text-center text-[10px] text-[#9ca6b0]">version 2.1</footer><Analytics /></body></html>; }
