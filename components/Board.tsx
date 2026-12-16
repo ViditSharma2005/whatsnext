@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, CalendarDays, Clock3, Moon, Radio, Sun } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, Clock3, Moon, Radio, Sun } from 'lucide-react';
 import { Lottie } from 'lottie-react';
-import { Contest, ContestResponse, Platform, Quote } from '@/lib/types';
+import { Contest, ContestResponse, Platform, Quote, ScheduledEvent } from '@/lib/types';
 import { platformList, platforms } from '@/lib/platforms';
 import liveWaveAnimation from './live-wave.json';
 import loadingAnimation from './loading.json';
@@ -34,6 +34,13 @@ function Chip({ contest, now, mobile = false }: { contest: Contest; now: Date; m
   const division = contest.platform === 'codeforces' ? contest.name.match(/Div\.?\s*\d+(?:\s*\+\s*Div\.?\s*\d+)*/i)?.[0] : undefined;
   return <a data-platform={contest.platform} title={contest.name} aria-label={`${contest.name}, ${time(new Date(contest.startTime))}`} href={contestLink(contest, now)} target="_blank" rel="noopener noreferrer" className={`contest-link group flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border px-2.5 py-2 text-xs leading-tight transition-colors hover:brightness-125 ${p.color}`}><span className="min-w-0 font-medium">{p.name}{division ? ` ${division}` : mobile ? suffix : ''}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(contest.startTime))}</span></a>;
 }
+function EventChip({ event, mobile = false }: { event: ScheduledEvent; mobile?: boolean }) {
+  const content = <><span className="min-w-0 font-medium">{event.name}</span><span className={`${mobile ? 'ml-auto whitespace-nowrap' : 'whitespace-nowrap'} opacity-90`}>{time(new Date(event.startAt))}</span></>;
+  const className = `flex min-w-0 ${mobile ? 'items-center gap-2' : 'flex-col gap-1'} rounded-md border border-[#76562f] bg-[#322819] px-2.5 py-2 text-xs leading-tight text-[#f3d9a8] transition-colors hover:border-[#c99442]`;
+  return event.link
+    ? <a href={event.link} target="_blank" rel="noopener noreferrer" title={`${event.name} · ${event.category}`} className={className}>{content}</a>
+    : <div title={`${event.name} · ${event.category}`} className={className}>{content}</div>;
+}
 function Skeleton() {
   return <div aria-label="Loading contest calendar" className="mx-auto max-w-[1280px] px-4 py-5 sm:px-8 lg:px-12"><div className="h-14 animate-pulse rounded-lg bg-[#252526]" /><div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3"><div className="h-48 animate-pulse rounded-xl bg-[#252526]" /><div className="h-48 animate-pulse rounded-xl bg-[#252526]" /></div><div className="mt-3 h-24 animate-pulse rounded-xl bg-[#252526]" /><div className="mt-8 h-64 animate-pulse rounded-xl bg-[#252526]" /></div>;
 }
@@ -64,10 +71,14 @@ function FooterLoadingAnimation() {
     ? <div className="mt-4 flex justify-center pb-4"><Lottie aria-hidden="true" src={loadingAnimation} loop autoplay className="h-24 w-32 sm:h-[120px] sm:w-[160px]" /></div>
     : null;
 }
-export default function Board({ initialContests, initialQuotes }: { initialContests: ContestResponse; initialQuotes: QuoteData }) {
+export default function Board({ initialContests, initialQuotes, initialEvents }: { initialContests: ContestResponse; initialQuotes: QuoteData; initialEvents: ScheduledEvent[] }) {
   const [now, setNow] = useState<Date | null>(null);
   const [data, setData] = useState(initialContests);
   const [quoteData, setQuoteData] = useState(initialQuotes);
+  const [events, setEvents] = useState(initialEvents);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const [bannerPaused, setBannerPaused] = useState(false);
+  const motionAllowed = useMotionAllowed();
   const [quoteId, setQuoteId] = useState('');
   const [filter, setFilter] = useState<Platform | 'all'>('all');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -116,14 +127,45 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
     const clock = setInterval(() => setNow(new Date()), 1000);
     const refresh = setInterval(async () => { try { const r = await fetch('/api/contests'); if (r.ok) setData(await r.json()); } catch { } }, 300000);
     const qr = setInterval(async () => { try { const r = await fetch('/api/quotes'); if (r.ok) setQuoteData(await r.json()); } catch { } }, 60000);
+    const er = setInterval(async () => {
+      try {
+        const response = await fetch('/api/events', { cache: 'no-store' });
+        if (!response.ok) throw new Error('The event service returned an error.');
+        const result = await response.json() as { events: ScheduledEvent[] };
+        if (!Array.isArray(result.events)) throw new Error('The event service returned invalid data.');
+        setEvents(result.events);
+      } catch (error) {
+        console.error('Could not refresh scheduled events:', error);
+      }
+    }, 60000);
     const pop = () => { const x = new URLSearchParams(window.location.search).get('platform'); setFilter(platformList.includes(x as Platform) ? x as Platform : 'all'); };
     window.addEventListener('popstate', pop);
-    return () => { clearInterval(clock); clearInterval(refresh); clearInterval(qr); window.removeEventListener('popstate', pop); };
+    return () => { clearInterval(clock); clearInterval(refresh); clearInterval(qr); clearInterval(er); window.removeEventListener('popstate', pop); };
   }, [initialQuotes]);
   useEffect(() => { if (quoteId) { try { const n = Number(localStorage.getItem(`wn-vote-${quoteId}`)); setSelected(n === 1 ? 1 : n === -1 ? -1 : 0); } catch { } } }, [quoteId]);
   const filtered = useMemo(() => data.contests.filter(c => filter === 'all' || c.platform === filter), [data.contests, filter]);
+  const currentEvents = useMemo(
+    () => events.filter(event => now && Date.parse(event.endAt) > now.getTime()),
+    [events, now],
+  );
+  const bannerEvents = useMemo(
+    () => currentEvents
+      .filter(event => now && event.banner && Date.parse(event.startAt) <= now.getTime() + 7 * 24 * 60 * 60 * 1000)
+      .sort((a, b) => a.startAt.localeCompare(b.startAt)),
+    [currentEvents, now],
+  );
+  useEffect(() => {
+    if (bannerIndex >= bannerEvents.length) setBannerIndex(0);
+  }, [bannerIndex, bannerEvents.length]);
+  useEffect(() => {
+    if (bannerEvents.length < 2 || bannerPaused || !motionAllowed) return;
+    const rotation = setInterval(() => setBannerIndex(index => (index + 1) % bannerEvents.length), 5000);
+    return () => clearInterval(rotation);
+  }, [bannerEvents.length, bannerPaused, motionAllowed]);
   if (!now) return <Skeleton />;
   const days = weekDays(now);
+  const eventCount = currentEvents.filter(event => days.some(day => sameDay(day, new Date(event.startAt)))).length;
+  const activeBanner = bannerEvents[bannerIndex] || bannerEvents[0];
   const todayCount = filtered.filter(c => sameDay(new Date(c.startTime), now)).length;
   const live = filtered.filter(c => Date.parse(c.startTime) <= now.getTime() && now.getTime() < Date.parse(c.endTime)).sort((a, b) => a.endTime.localeCompare(b.endTime))[0];
   const laterToday = filtered.find(c => Date.parse(c.startTime) > now.getTime() && sameDay(new Date(c.startTime), now));
@@ -199,6 +241,36 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
         <nav aria-label="Filter by platform" className="order-3 flex w-full flex-wrap items-center justify-between gap-1 sm:gap-1.5 md:order-2 md:ml-auto md:w-auto md:justify-start">{(['all', ...platformList] as const).map(p => <button key={p} onClick={() => changeFilter(p)} aria-pressed={filter === p} className={`flex-auto rounded-md border px-2 py-2 text-center text-[11px] transition-colors md:flex-none md:text-left sm:px-3.5 sm:text-xs ${filter === p ? 'border-[#3794dc] bg-[#0e639c] text-white' : 'border-none text-[#b9bec6] hover:border-[#569cd6] hover:text-white'}`}>{p === 'all' ? 'All' : p === 'atcoder' ? <span className="atcoder-rainbow">{platforms[p].name}</span> : platforms[p].name}</button>)}</nav>
       </header>
       {totalFailure && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#6d4232] bg-[#2a1e18] p-4 text-sm text-[#edc4aa]">Couldn&apos;t load contests. Please try again. <button onClick={refreshNow} disabled={refreshing} className="rounded-lg border border-[#8a624c] px-3 py-2 text-xs hover:bg-[#413024]">{refreshing ? 'Trying…' : 'Try again'}</button></div>}
+      {activeBanner && <section
+        aria-label="Important events"
+        className="mt-4"
+        onPointerEnter={() => setBannerPaused(true)}
+        onPointerLeave={() => setBannerPaused(false)}
+        onFocusCapture={() => setBannerPaused(true)}
+        onBlurCapture={event => {
+          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setBannerPaused(false);
+        }}
+      >
+        <div className="event-banner relative overflow-hidden rounded-xl border border-[#76562f] bg-[linear-gradient(110deg,#302619,#252526_65%,#1d2933)] p-4 sm:p-5" data-surface="card" aria-live="off">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#dfb86e]">Important event</p>
+              <h2 className="mt-2 break-words text-lg font-semibold leading-snug sm:text-xl">{activeBanner.name}</h2>
+              <p className="mt-1 text-xs text-[#d7c5a5]">{activeBanner.category === 'assessment' ? 'Assessment' : activeBanner.category === 'hackathon' ? 'Hackathon' : 'Other'} · {fmt(new Date(activeBanner.startAt), { weekday: 'short', day: 'numeric', month: 'short' })} · {time(new Date(activeBanner.startAt))}</p>
+              {activeBanner.description && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#c7c1b6]">{activeBanner.description}</p>}
+              {activeBanner.venue && <p className="mt-2 text-xs text-[#b8c2cc]">{activeBanner.venue}</p>}
+              {activeBanner.link && <a href={activeBanner.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 rounded-md border border-[#9a743c] px-3 py-1.5 text-xs font-medium text-[#f3d9a8] hover:bg-[#503d23]">Event details <ArrowUpRight size={13} aria-hidden="true" /></a>}
+            </div>
+            {bannerEvents.length > 1 && <div className="flex shrink-0 items-center gap-1">
+              <button type="button" aria-label="Previous event" onClick={() => setBannerIndex(index => (index - 1 + bannerEvents.length) % bannerEvents.length)} className="rounded-md border border-[#76562f] p-2 text-[#f3d9a8] hover:bg-[#503d23]"><ArrowLeft size={16} aria-hidden="true" /></button>
+              <button type="button" aria-label="Next event" onClick={() => setBannerIndex(index => (index + 1) % bannerEvents.length)} className="rounded-md border border-[#76562f] p-2 text-[#f3d9a8] hover:bg-[#503d23]"><ArrowRight size={16} aria-hidden="true" /></button>
+            </div>}
+          </div>
+          {bannerEvents.length > 1 && <div className="mt-4 flex items-center justify-center gap-1.5" aria-label={`Event ${bannerIndex + 1} of ${bannerEvents.length}`}>
+            {bannerEvents.map((event, index) => <button key={event.id} type="button" onClick={() => setBannerIndex(index)} aria-label={`Show event ${index + 1}: ${event.name}`} aria-current={index === bannerIndex ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${index === bannerIndex ? 'w-6 bg-[#e6bd70]' : 'w-1.5 bg-[#806a48] hover:bg-[#c49d5a]'}`} />)}
+          </div>}
+        </div>
+      </section>}
       <section aria-label="Contest overview" className="mt-4 grid grid-cols-2 items-stretch gap-2 sm:mt-5 sm:gap-3">
         <div data-surface="card" className="flex min-w-0 flex-col justify-between rounded-xl border border-[#353a40] bg-[#252526] p-3 sm:min-h-[185px] sm:p-6">
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className={label}>Today&apos;s status</p><p className="mt-2 text-[11px] leading-snug text-[#aeb7c1] sm:text-sm">{fmt(now, { weekday: 'short', day: 'numeric', month: 'short' })}</p></div><span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#41474f] text-[#a2adb8] sm:flex"><Radio size={16} aria-hidden="true" /></span></div>
@@ -211,11 +283,11 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
         </div>
       </section>
       {quote && <section aria-label="Motivation quote" className="flex flex-col rounded-xl border border-none bg-transparent p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div className="min-w-0"><p className="quote-highlight mt-2 max-w-3xl text-[14px] leading-relaxed sm:text-[16px]">“{quote.text}”</p></div><div className="flex shrink-0 items-center gap-1 self-end sm:self-center"><button onClick={() => vote(1)} disabled={!quoteData.votingEnabled || saving} aria-label="Upvote quote" aria-pressed={selected === 1} title={quoteData.votingEnabled ? 'Upvote quote' : 'Voting available after database setup'} className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected === 1 ? 'bg-[#174d70] text-[#9bd5ff]' : 'text-[#aab6c0] hover:bg-[#303b45]'}`}><ArrowUp size={16} aria-hidden="true" /><span className="tabular-nums">{quote.upvotes}</span></button><span className="h-4 w-px bg-[#414a52]" /><button onClick={() => vote(-1)} disabled={!quoteData.votingEnabled || saving} aria-label="Downvote quote" aria-pressed={selected === -1} title={quoteData.votingEnabled ? 'Downvote quote' : 'Voting available after database setup'} className={`flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected === -1 ? 'bg-[#174d70] text-[#9bd5ff]' : 'text-[#aab6c0] hover:bg-[#303b45]'}`}><ArrowDown size={16} aria-hidden="true" /><span className="tabular-nums">{quote.downvotes}</span></button></div>{voteError && <p role="alert" className="text-xs text-[#ffb8a6]">{voteError}</p>}</section>}
-        <div className="week-count-summary flex items-center gap-2 text-[11px] text-[#929ba5]"><span className="week-count-number font-bold text-[#569cd6]">{weekCount}</span> {weekCount === 1 ? 'contest' : 'contests'} on the calendar this week</div>
+        <div className="week-count-summary flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#929ba5]"><span className="week-count-number font-bold text-[#569cd6]">{weekCount}</span> {weekCount === 1 ? 'contest' : 'contests'}<span aria-hidden="true">·</span><span className="week-count-number font-bold text-[#c99442]">{eventCount}</span> {eventCount === 1 ? 'event' : 'events'} on the calendar this week</div>
       <section aria-label="This week's contests" className="mt-2 sm:mt-10"><div className="mb-4 flex items-end justify-between gap-3">
         <div><p className={label}>Plan your next move</p><h2 className="mt-2 text-[20px] font-medium tracking-[-0.035em] sm:text-[23px]">This week <span className="ml-1 hidden text-[12px] font-normal tracking-normal text-[#929aa4] sm:inline">/ Monday to Sunday</span></h2></div><div className="flex items-center gap-2 whitespace-nowrap text-xs text-[#b2bbc5]"><CalendarDays size={15} aria-hidden="true" className="text-[#8e9eac]" />{dateRange(days[0], days[6])}</div></div>
-        <div className="hidden grid-cols-7 gap-2 md:grid">{days.map(day => { const contests = filtered.filter(c => sameDay(new Date(c.startTime), day)); const today = sameDay(day, now); return <div key={day.toISOString()} data-surface="day" data-today={today || undefined} className={`min-h-[180px] min-w-0 rounded-xl border p-3 lg:min-h-[200px] ${today ? 'border-[#3794dc] bg-[#1c2934]' : 'border-[#363b42] bg-[#222426]'}`}><div className="flex items-start justify-between"><div><p className={`text-xs ${today ? 'text-[#83c7ff]' : 'text-[#a1abb5]'}`}>{fmt(day, { weekday: 'short' })}</p><p className="mt-1 text-[20px] font-medium leading-none">{day.getDate()}</p></div>{today && <span className="h-1.5 w-1.5 rounded-full bg-[#63b8f2]" />}</div><div className="mt-5 flex flex-col gap-1.5">{contests.length ? contests.map(c => <Chip key={c.id} contest={c} now={now} />) : <span className="text-xs text-[#89939e]">{filteredUnavailable ? 'Unavailable' : 'None'}</span>}</div></div>; })}</div>
-        <div className="md:hidden">{days.map(day => { const contests = filtered.filter(c => sameDay(new Date(c.startTime), day)); const today = sameDay(day, now); return <div key={day.toISOString()} data-surface="day" data-today={today || undefined} className={`grid grid-cols-[48px_minmax(0,1fr)] items-center gap-3 border-b border-[#363b42] px-2 py-3 ${today ? 'my-1 rounded-xl border border-[#3794dc] bg-[#1c2934]' : ''}`}><div><p className={`text-[11px] ${today ? 'text-[#83c7ff]' : 'text-[#a1abb5]'}`}>{fmt(day, { weekday: 'short' })}</p><p className="mt-0.5 text-[18px] font-medium leading-none">{day.getDate()}</p></div><div className="flex min-w-0 flex-col gap-1.5">{contests.length ? contests.map(c => <Chip key={c.id} contest={c} now={now} mobile />) : <span className="text-xs text-[#939ca6]">{filteredUnavailable ? 'Schedule unavailable' : 'No contests'}</span>}</div></div>; })}</div>
+        <div className="hidden grid-cols-7 gap-2 md:grid">{days.map(day => { const contests = filtered.filter(c => sameDay(new Date(c.startTime), day)); const dayEvents = currentEvents.filter(event => sameDay(new Date(event.startAt), day)); const today = sameDay(day, now); return <div key={day.toISOString()} data-surface="day" data-today={today || undefined} className={`min-h-[180px] min-w-0 rounded-xl border p-3 lg:min-h-[200px] ${today ? 'border-[#3794dc] bg-[#1c2934]' : 'border-[#363b42] bg-[#222426]'}`}><div className="flex items-start justify-between"><div><p className={`text-xs ${today ? 'text-[#83c7ff]' : 'text-[#a1abb5]'}`}>{fmt(day, { weekday: 'short' })}</p><p className="mt-1 text-[20px] font-medium leading-none">{day.getDate()}</p></div>{today && <span className="h-1.5 w-1.5 rounded-full bg-[#63b8f2]" />}</div><div className="mt-5 flex flex-col gap-1.5">{dayEvents.map(event => <EventChip key={event.id} event={event} />)}{contests.length ? contests.map(c => <Chip key={c.id} contest={c} now={now} />) : !dayEvents.length && <span className="text-xs text-[#89939e]">{filteredUnavailable ? 'Unavailable' : 'None'}</span>}</div></div>; })}</div>
+        <div className="md:hidden">{days.map(day => { const contests = filtered.filter(c => sameDay(new Date(c.startTime), day)); const dayEvents = currentEvents.filter(event => sameDay(new Date(event.startAt), day)); const today = sameDay(day, now); return <div key={day.toISOString()} data-surface="day" data-today={today || undefined} className={`grid grid-cols-[48px_minmax(0,1fr)] items-center gap-3 border-b border-[#363b42] px-2 py-3 ${today ? 'my-1 rounded-xl border border-[#3794dc] bg-[#1c2934]' : ''}`}><div><p className={`text-[11px] ${today ? 'text-[#83c7ff]' : 'text-[#a1abb5]'}`}>{fmt(day, { weekday: 'short' })}</p><p className="mt-0.5 text-[18px] font-medium leading-none">{day.getDate()}</p></div><div className="flex min-w-0 flex-col gap-1.5">{dayEvents.map(event => <EventChip key={event.id} event={event} mobile />)}{contests.length ? contests.map(c => <Chip key={c.id} contest={c} now={now} mobile />) : !dayEvents.length && <span className="text-xs text-[#939ca6]">{filteredUnavailable ? 'Schedule unavailable' : 'No contests'}</span>}</div></div>; })}</div>
       </section>
       <footer className="mt-8 text-[11px] leading-relaxed text-[#929ba5]">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -224,7 +296,7 @@ export default function Board({ initialContests, initialQuotes }: { initialConte
             {otherFailures.length > 0 && <p className="mt-1 text-[#d5b68e]">{otherFailures.map(p => platforms[p].name).join(', ')} {otherFailures.length === 1 ? 'is' : 'are'} unavailable right now.</p>}
             {!quoteData.votingEnabled && <p className="mt-1">Quote voting will be available when the database is connected.</p>}
           </div>
-          <span> data: <a href="https://clist.by/" target="_blank" rel="noopener noreferrer" className="underline decoration-[#68737e] underline-offset-2 hover:text-[#83c7ff]">CLIST</a></span>
+          <span className="flex items-center gap-3"><a href="/Admin" className="underline decoration-[#68737e] underline-offset-2 hover:text-[#83c7ff]">Admin</a><span>data: <a href="https://clist.by/" target="_blank" rel="noopener noreferrer" className="underline decoration-[#68737e] underline-offset-2 hover:text-[#83c7ff]">CLIST</a></span></span>
         </div>
         <div className="mt-6 border-t border-[#41464c] pt-5 text-center text-xs text-[#9ca6b0]">
         <FooterLoadingAnimation />

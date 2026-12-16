@@ -129,6 +129,9 @@ SUPABASE_SERVICE_ROLE_KEY=
 # Protected quote-generation controls
 ADMIN_TOKEN=
 
+# Protects the daily event and log cleanup endpoint
+CRON_SECRET=
+
 # Required only by the GitHub Actions quote-generation script
 GEMINI_API_KEY=
 
@@ -141,7 +144,8 @@ CLIST_API_KEY=
 | --- | --- | --- |
 | `SUPABASE_URL` | For database features | Supabase project REST API URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | For database features | Server-only Supabase secret key |
-| `ADMIN_TOKEN` | For admin controls | Bearer token that protects quote-generation controls |
+| `ADMIN_TOKEN` | For admin controls | Strong random shared token for `/Admin` and quote-generation controls |
+| `CRON_SECRET` | For scheduled cleanup | Secret used by Vercel's daily event and log cleanup job |
 | `GEMINI_API_KEY` | For scheduled quote generation | Google AI Studio API key |
 | `CLIST_USERNAME` | For AtCoder | CLIST account username |
 | `CLIST_API_KEY` | For AtCoder | CLIST account API key |
@@ -153,9 +157,10 @@ Never add a `NEXT_PUBLIC_` prefix to server secrets. Never commit `.env.local`, 
 1. Create a project at [supabase.com](https://supabase.com/).
 2. Open the project's **SQL Editor**.
 3. Run the contents of [`supabase/schema.sql`](supabase/schema.sql).
-4. Copy the project URL and `sb_secret_...` service-role key.
-5. Add those values to `.env.local`.
-6. Restart the Next.js development server.
+4. Run the contents of [`supabase/admin_events.sql`](supabase/admin_events.sql) to add the admin event and audit-log tables.
+5. Copy the project URL and `sb_secret_...` service-role key.
+6. Add those values, `ADMIN_TOKEN`, and `CRON_SECRET` to `.env.local`.
+7. Restart the Next.js development server.
 
 The schema creates and secures the following tables:
 
@@ -164,10 +169,22 @@ The schema creates and secures the following tables:
 - `vote_attempts`
 - `contest_snapshots`
 - `quote_generation_control`
+- `scheduled_events`
+- `admin_logs`
 
 It also creates the `cast_quote_vote` PostgreSQL function used for atomic vote updates and adds four starter quotes.
 
 Row-level security is enabled, and direct access by anonymous or authenticated browser clients is revoked. Database operations use the server-side service-role key.
+
+The admin panel is available at `/Admin`. A successful token login creates a two-hour, HTTP-only session cookie. Event times are entered in the admin's local time and rendered in each visitor's local time. Admin-flagged events starting within seven days (and ongoing events) rotate in the homepage banner; all current events are placed on their start date in the week calendar.
+
+Ended events disappear from the public banner and calendar immediately. Their database rows are removed after the event's local Monday-to-Sunday week has ended. Admin activity is shown for the previous 30 days; IP addresses are masked, and the cleanup job deletes older log rows.
+
+### Configure Vercel cleanup
+
+The repository's `vercel.json` runs `/api/cron/cleanup` daily at 03:00 UTC. In Vercel project settings, add `CRON_SECRET` as a strong, separate random secret for each environment. Vercel sends it as a bearer token when invoking the scheduled route. The cleanup job removes expired event rows and admin logs older than 30 days.
+
+For local development, set `CRON_SECRET` in `.env.local` if you want to test the cleanup endpoint manually. Do not expose it through a `NEXT_PUBLIC_` variable.
 
 ## AtCoder Setup
 
@@ -235,8 +252,8 @@ The production server will be available at [http://localhost:3000](http://localh
 ```text
 .
 ├── app/
-│   ├── Admin/              # Quote-generation administration page
-│   ├── api/                # Contest, quote, vote, and admin API routes
+│   ├── Admin/              # Event dashboard, event forms, and quote controls
+│   ├── api/                # Contest, quote, event, admin, and cleanup routes
 │   ├── globals.css         # Global and theme styles
 │   ├── layout.tsx          # Root layout and metadata
 │   └── page.tsx            # Main application page
@@ -254,6 +271,7 @@ The production server will be available at [http://localhost:3000](http://localh
 │   └── generate-quotes.mjs # Gemini quote-generation automation
 ├── supabase/
 │   ├── schema.sql          # Database schema and starter data
+│   ├── admin_events.sql    # Scheduled events and admin activity schema
 │   └── quote_generation_control.sql
 └── .github/workflows/      # Scheduled quote generation
 ```
@@ -265,10 +283,16 @@ The production server will be available at [http://localhost:3000](http://localh
 | `/api/contests` | `GET` | Return normalized contest data |
 | `/api/quotes` | `GET` | Return stored or fallback quotes |
 | `/api/vote` | `POST` | Cast or remove an anonymous quote vote |
+| `/api/events` | `GET` | Return upcoming and ongoing scheduled events |
+| `/api/admin/session` | `GET`, `POST`, `DELETE` | Check, create, or end the admin session |
+| `/api/admin/events` | `GET`, `POST` | List or create scheduled events |
+| `/api/admin/events/:id` | `GET`, `PATCH`, `DELETE` | Read, edit, or delete an event |
+| `/api/admin/logs` | `GET` | Read paginated admin activity from the last 30 days |
 | `/api/admin/quote-function` | `GET` | Read quote-generation status |
 | `/api/admin/quote-function` | `POST` | Pause or resume quote generation |
+| `/api/cron/cleanup` | `GET` | Remove expired events and old logs; called by Vercel Cron |
 
-Admin endpoints require `ADMIN_TOKEN` as a `Bearer` authorization header.
+Admin endpoints require a valid two-hour HTTP-only session cookie issued after checking `ADMIN_TOKEN`. The quote-control API also accepts bearer tokens for compatibility.
 
 ## Deployment
 
@@ -283,6 +307,7 @@ Admin endpoints require `ADMIN_TOKEN` as a `Bearer` authorization header.
    - `CLIST_USERNAME`
    - `CLIST_API_KEY`
    - `ADMIN_TOKEN`
+   - `CRON_SECRET`
 5. Deploy the project.
 
 Store `GEMINI_API_KEY` in GitHub Actions secrets when using scheduled quote generation. It is not needed by the website at runtime.
@@ -318,9 +343,11 @@ Check network access and provider availability. For CLIST or database integratio
 
 Confirm that `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are valid and that [`supabase/schema.sql`](supabase/schema.sql) was run successfully.
 
-### Admin controls reject the token
+### Admin access fails
 
-The `ADMIN_TOKEN` used in `.env.local` must exactly match the token entered on `/Admin/quotefunction`. Restart the server after changing local environment variables.
+The `ADMIN_TOKEN` used in `.env.local` must match the token entered on `/Admin`. Admin login also requires the Supabase tables from both `schema.sql` and `admin_events.sql`. Restart the server after changing environment variables.
+
+If cleanup is not running on Vercel, verify that `CRON_SECRET` is configured for the deployment and that the Vercel deployment includes `vercel.json`.
 
 ### GitHub quote generation fails
 

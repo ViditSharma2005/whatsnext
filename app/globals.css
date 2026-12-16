@@ -62,6 +62,8 @@ html[data-theme='light'] main section[aria-label='Motivation quote'] button:disa
 html[data-theme='light'] main section[aria-label='Motivation quote'] > div > span.h-4.w-px { background-color: #cbd5e1; }
 html[data-theme='light'] main .week-count-summary { color: #475569 !important; }
 html[data-theme='light'] main .week-count-number { color: #075985 !important; }
+html[data-theme='light'] main .event-banner { border-color: #9a743c; background: linear-gradient(110deg, #302619, #252526 65%, #1d2933); }
+html[data-theme='light'] main .event-banner [class*='text-[#'] { color: #f3d9a8 !important; }
 html[data-theme='light'] main a[data-platform='codechef'], html[data-theme='light'] main span[data-platform='codechef'] { background: #850d0a; border-color: #720b08; color: #fff; }
 html[data-theme='light'] main a[data-platform='codeforces'], html[data-theme='light'] main span[data-platform='codeforces'] { background: #244f91; border-color: #1d427b; color: #fff; }
 html[data-theme='light'] main a[data-platform='leetcode'], html[data-theme='light'] main span[data-platform='leetcode'] { background: #a56d00; border-color: #895b00; color: #fff; }
