@@ -36,7 +36,7 @@ async function getAtCoder() {
   const utc = (v:string) => Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(v) ? v : `${v}Z`);
   return data.objects.map((x:any)=>safeContest({site:'atcoder',title:x.event,startTime:utc(x.start),endTime:utc(x.end),url:x.href})).filter(Boolean) as Contest[];
 }
-class FetchFailure extends Error { constructor(public result:ContestResponse) { super('All contest providers failed'); } }
+class ProviderFailure extends Error { constructor(public result:ContestResponse) { super('One or more contest providers failed'); } }
 async function loadContests():Promise<ContestResponse> {
   let old:ContestResponse | null = memory;
   if (dbConfigured()) { try { const rows = await dbFetch('contest_snapshots?id=eq.latest&select=payload'); if (rows?.[0]?.payload) old = rows[0].payload; } catch { /* in-memory fallback */ } }
@@ -62,10 +62,11 @@ async function loadContests():Promise<ContestResponse> {
   list = [...new Map(list.map(contest => [contest.id, contest])).values()];
   list.sort((a,b)=>a.startTime.localeCompare(b.startTime));
   const totalFailure = !aggregateOk && !cfOk && atcoder.status !== 'fulfilled';
-  const result:ContestResponse = {contests:list,failed,fetchedAt:totalFailure && old ? old.fetchedAt : new Date().toISOString(),stale:totalFailure && !!old,notes};
-  if (!totalFailure) { memory = result; if (dbConfigured()) { try { await dbFetch('contest_snapshots?on_conflict=id', {method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'latest',payload:result})}); } catch (e) { console.error('Snapshot not saved',e); } } }
-  if (totalFailure) throw new FetchFailure(result);
+  const result:ContestResponse = {contests:list,failed,fetchedAt:totalFailure && old ? old.fetchedAt : new Date().toISOString(),stale:failed.length > 0 && !!old,notes};
+  if (failed.length) throw new ProviderFailure(result);
+  memory = result;
+  if (dbConfigured()) { try { await dbFetch('contest_snapshots?on_conflict=id', {method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:'latest',payload:result})}); } catch (e) { console.error('Snapshot not saved',e); } }
   return result;
 }
-const cachedContests = unstable_cache(loadContests, ['contests-v3'], {revalidate:1800});
-export async function getContests():Promise<ContestResponse> { try { return await cachedContests(); } catch (e) { if (e instanceof FetchFailure) return e.result; throw e; } }
+const cachedContests = unstable_cache(loadContests, ['contests-v4'], {revalidate:1800});
+export async function getContests():Promise<ContestResponse> { try { return await cachedContests(); } catch (e) { if (e instanceof ProviderFailure) return e.result; throw e; } }
